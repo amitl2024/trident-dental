@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -21,6 +22,34 @@ class TodayScreen extends StatefulWidget {
 
 class _TodayScreenState extends State<TodayScreen> {
   int tab = 0; // phone only
+  Appointment? dragging; // the visit being dragged right now
+
+  void _drag(Appointment? a) => setState(() => dragging = a);
+
+  /// [before] is the visit it was dropped on. Null means the end of the list.
+  void _dropOnWaiting(Appointment a, Appointment? before) {
+    final s = context.read<Store>();
+    final wasBooked = a.status == ApptStatus.booked;
+    final queue = s.waitingOn(DateTime.now());
+    // Taking the card out first shifts the cards below it up by one, so dragging
+    // down onto a card lands just after it, and dragging up lands just before it.
+    s.moveToWaiting(a, before == null ? queue.length : queue.indexOf(before));
+    if (wasBooked) toast(context, '${_firstName(s, a)} is waiting now');
+  }
+
+  void _arrivedByTab(Appointment a) {
+    final s = context.read<Store>()..setStatus(a, ApptStatus.waiting);
+    toast(context, '${_firstName(s, a)} is waiting now');
+    setState(() => tab = 0);
+  }
+
+  void _dropOnLater(Appointment a) {
+    final s = context.read<Store>()..setStatus(a, ApptStatus.booked);
+    toast(context, '${_firstName(s, a)} moved back to Coming later');
+    if (isPhone(context)) setState(() => tab = 1);
+  }
+
+  String _firstName(Store s, Appointment a) => s.patient(a.patientId).name.split(' ').first;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +57,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final me = s.me!;
     final list = s.apptsOn(DateTime.now());
     final chair = list.where((a) => a.status == ApptStatus.inChair).toList();
-    final waiting = list.where((a) => a.status == ApptStatus.waiting).toList();
+    final waiting = s.waitingOn(DateTime.now());
     final expected = list.where((a) => a.status == ApptStatus.booked).toList();
     final done = list.where((a) => a.status == ApptStatus.done).toList();
     final phone = isPhone(context);
@@ -36,6 +65,31 @@ class _TodayScreenState extends State<TodayScreen> {
     final where = me.isDoctor
         ? (s.branchFilter == null ? 'Trident Dental' : '${s.branch(s.branchFilter!).name} branch')
         : '${s.branch(me.branchId!).name} front desk';
+
+    final lanes = [
+      _Lane(
+        title: phone ? null : 'Waiting',
+        note: 'At clinic',
+        items: waiting,
+        dragging: dragging,
+        onDrag: _drag,
+        dropHint: dragging?.status == ApptStatus.booked ? 'Drop here: patient arrived' : null,
+        canDrop: (a) => a.status == ApptStatus.booked || a.status == ApptStatus.waiting,
+        onDrop: _dropOnWaiting,
+        reorder: true,
+      ),
+      _Lane(
+        title: phone ? null : 'Coming later',
+        note: 'Scheduled',
+        items: expected,
+        dragging: dragging,
+        onDrag: _drag,
+        dropHint: dragging?.status == ApptStatus.waiting ? 'Drop here: not arrived yet' : null,
+        canDrop: (a) => a.status == ApptStatus.waiting,
+        onDrop: (a, _) => _dropOnLater(a),
+      ),
+      _Lane(title: phone ? null : 'Done', note: 'Ready for bill', items: done),
+    ];
 
     return PageBody(children: [
       Rise(
@@ -86,19 +140,42 @@ class _TodayScreenState extends State<TodayScreen> {
       ],
       const SizedBox(height: 24),
       if (!phone)
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: _Lane(title: 'Waiting', note: 'At clinic', items: waiting)),
-          const SizedBox(width: 14),
-          Expanded(child: _Lane(title: 'Coming later', note: 'Scheduled', items: expected)),
-          const SizedBox(width: 14),
-          Expanded(child: _Lane(title: 'Done', note: 'Ready for bill', items: done)),
-        ])
+        // Equal-height lanes, so a card can be dropped anywhere in a column.
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: lanes[0]),
+            const SizedBox(width: 14),
+            Expanded(child: lanes[1]),
+            const SizedBox(width: 14),
+            Expanded(child: lanes[2]),
+          ]),
+        )
       else ...[
-        Segmented(
-          labels: ['Waiting (${waiting.length})', 'Later (${expected.length})', 'Done (${done.length})'],
-          index: tab,
-          onTap: (i) => setState(() => tab = i),
-        ),
+        // Only one lane fits on a phone, so the tabs themselves accept a dropped card.
+        Stack(children: [
+          Segmented(
+            labels: ['Waiting (${waiting.length})', 'Later (${expected.length})', 'Done (${done.length})'],
+            index: tab,
+            onTap: (i) => setState(() => tab = i),
+          ),
+          if (dragging != null)
+            Positioned.fill(
+              child: Row(children: [
+                Expanded(child: _TabDrop(on: dragging!.status == ApptStatus.booked, onDrop: _arrivedByTab)),
+                Expanded(child: _TabDrop(on: dragging!.status == ApptStatus.waiting, onDrop: _dropOnLater)),
+                const Spacer(),
+              ]),
+            ),
+        ]),
+        if (dragging != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              dragging!.status == ApptStatus.booked ? 'Drop on Waiting if the patient arrived' : 'Drop on Later if the patient has not arrived',
+              textAlign: TextAlign.center,
+              style: T.body(13, color: T.teal, w: FontWeight.w600),
+            ),
+          ),
         const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
@@ -109,7 +186,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           child: KeyedSubtree(
             key: ValueKey(tab),
-            child: _Lane(title: null, items: [waiting, expected, done][tab]),
+            child: lanes[tab],
           ),
         ),
       ],
@@ -302,7 +379,54 @@ class _Lane extends StatelessWidget {
   final String? title;
   final String? note;
   final List<Appointment> items;
-  const _Lane({required this.title, this.note, required this.items});
+  final Appointment? dragging;
+  final ValueChanged<Appointment?>? onDrag; // null = cards here can't be dragged
+  final String? dropHint;
+  final bool Function(Appointment)? canDrop; // null = nothing can be dropped here
+  final void Function(Appointment a, Appointment? before)? onDrop;
+  final bool reorder;
+  const _Lane({
+    required this.title,
+    this.note,
+    required this.items,
+    this.dragging,
+    this.onDrag,
+    this.dropHint,
+    this.canDrop,
+    this.onDrop,
+    this.reorder = false,
+  });
+
+  Widget _card(int i) {
+    final a = items[i];
+    Widget card = VisitTicket(a: a);
+    if (onDrag != null) card = _DragTicket(a: a, onDrag: onDrag!, child: card);
+    card = Padding(padding: const EdgeInsets.only(bottom: 10), child: card);
+    if (!reorder) return card;
+    return DragTarget<Appointment>(
+      onWillAcceptWithDetails: (d) => canDrop!(d.data),
+      onAcceptWithDetails: (d) {
+        if (d.data != a) onDrop!(d.data, a); // dropped on itself: leave it where it was
+      },
+      builder: (_, over, __) {
+        // The line shows the side of this card where the dragged one will land.
+        final from = over.isEmpty ? -1 : items.indexOf(over.first!);
+        final below = from >= 0 && from < i;
+        return Stack(clipBehavior: Clip.none, children: [
+          card,
+          if (over.isNotEmpty && over.first != a)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: below ? null : -7,
+              bottom: below ? 3 : null,
+              child: Container(height: 4, decoration: BoxDecoration(color: T.teal, borderRadius: BorderRadius.circular(4))),
+            ),
+        ]);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -328,15 +452,151 @@ class _Lane extends StatelessWidget {
           child: Center(child: Text('No one here', style: T.body(14, color: T.inkFaint))),
         ),
       for (var i = 0; i < items.length; i++)
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: Rise(index: i, child: VisitTicket(a: items[i]))),
+        Rise(key: ValueKey(items[i].id), index: i, child: _card(i)),
+      if (title != null && dropHint != null)
+        Container(
+          margin: EdgeInsets.only(top: items.isEmpty ? 10 : 0),
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: T.tealSoft, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.teal.withValues(alpha: 0.4))),
+          child: Text(dropHint!, style: T.body(13.5, color: T.teal, w: FontWeight.w700)),
+        ),
     ]);
     if (title == null) return body;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(20)),
-      child: body,
+    Widget lane(bool over) => AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: over ? T.tealSoft : T.sunk, borderRadius: BorderRadius.circular(20)),
+          child: body,
+        );
+    if (canDrop == null) return lane(false);
+    return DragTarget<Appointment>(
+      onWillAcceptWithDetails: (d) => canDrop!(d.data),
+      onAcceptWithDetails: (d) => onDrop!(d.data, null),
+      builder: (_, over, __) => lane(over.isNotEmpty),
     );
   }
+}
+
+/// Lets a phone tab accept a dropped card. Lights up when the card is over it.
+class _TabDrop extends StatelessWidget {
+  final bool on;
+  final ValueChanged<Appointment> onDrop;
+  const _TabDrop({required this.on, required this.onDrop});
+  @override
+  Widget build(BuildContext context) => DragTarget<Appointment>(
+        onWillAcceptWithDetails: (_) => on,
+        onAcceptWithDetails: (d) => onDrop(d.data),
+        builder: (_, over, __) => Container(
+          decoration: BoxDecoration(
+            color: T.teal.withValues(alpha: over.isNotEmpty ? 0.22 : 0),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: on ? T.teal : Colors.transparent, width: 1.5),
+          ),
+        ),
+      );
+}
+
+/// Makes a visit card draggable: at once with a mouse, after a long press on touch
+/// (a quick swipe must still scroll the page).
+class _DragTicket extends StatefulWidget {
+  final Appointment a;
+  final ValueChanged<Appointment?> onDrag;
+  final Widget child;
+  const _DragTicket({required this.a, required this.onDrag, required this.child});
+  @override
+  State<_DragTicket> createState() => _DragTicketState();
+}
+
+class _DragTicketState extends State<_DragTicket> {
+  EdgeDraggingAutoScroller? scroller;
+  double width = 0;
+
+  void _start() {
+    width = context.size!.width; // the floating copy keeps the card's width
+    final page = Scrollable.maybeOf(context);
+    if (page != null) scroller = EdgeDraggingAutoScroller(page, velocityScalar: 30);
+    widget.onDrag(widget.a);
+  }
+
+  /// Scrolls the page when the card is held near the top or bottom edge.
+  void _move(DragUpdateDetails d) =>
+      scroller?.startAutoScrollIfNecessary(Rect.fromCenter(center: d.globalPosition, width: 1, height: 120));
+
+  void _end() {
+    scroller?.stopAutoScroll();
+    scroller = null;
+    widget.onDrag(null);
+  }
+
+  @override
+  void dispose() {
+    scroller?.stopAutoScroll();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ghost = Builder(
+      builder: (_) => SizedBox(
+        width: width,
+        child: Material(color: Colors.transparent, child: Opacity(opacity: 0.92, child: widget.child)),
+      ),
+    );
+    // On touch, a small label above the finger, so the tabs and cards under it stay visible.
+    final name = context.read<Store>().patient(widget.a.patientId).name;
+    final label = FractionalTranslation(
+      translation: const Offset(-0.5, -1.5),
+      child: Material(
+        color: T.teal,
+        elevation: 6,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Text(name, style: T.body(15, color: Colors.white, w: FontWeight.w700)),
+        ),
+      ),
+    );
+    final faded = Opacity(opacity: 0.35, child: widget.child);
+    return LongPressDraggable<Appointment>(
+      data: widget.a,
+      delay: const Duration(milliseconds: 300),
+      maxSimultaneousDrags: 1,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: label,
+      childWhenDragging: faded,
+      onDragStarted: _start,
+      onDragUpdate: _move,
+      onDragEnd: (_) => _end(),
+      child: _MouseDraggable(
+        data: widget.a,
+        maxSimultaneousDrags: 1,
+        feedback: ghost,
+        childWhenDragging: faded,
+        onDragStarted: _start,
+        onDragUpdate: _move,
+        onDragEnd: (_) => _end(),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// A normal Draggable that ignores touch, so swiping on a card still scrolls.
+class _MouseDraggable extends Draggable<Appointment> {
+  const _MouseDraggable({
+    required super.data,
+    required super.child,
+    required super.feedback,
+    super.childWhenDragging,
+    super.maxSimultaneousDrags,
+    super.onDragStarted,
+    super.onDragUpdate,
+    super.onDragEnd,
+  });
+  @override
+  MultiDragGestureRecognizer createRecognizer(GestureMultiDragStartCallback onStart) =>
+      ImmediateMultiDragGestureRecognizer(supportedDevices: const {PointerDeviceKind.mouse, PointerDeviceKind.trackpad})..onStart = onStart;
 }
 
 /// One visit on the board. One clear, full-width action per state.

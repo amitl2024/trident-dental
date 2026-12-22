@@ -8,6 +8,7 @@ import '../data/store.dart';
 import '../services/printer.dart';
 import '../services/whatsapp.dart';
 import '../theme/tokens.dart';
+import '../widgets/camera.dart';
 import '../widgets/ui.dart';
 import '../widgets/xray_zone.dart';
 import 'calendar.dart';
@@ -450,16 +451,21 @@ class _Papers extends StatelessWidget {
           ),
         ),
       if (p.docs.isEmpty) const Empty(Icons.folder_open_outlined, 'No papers uploaded'),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: Btn('Upload paper', icon: Icons.upload_file_rounded, kind: BtnKind.ghost, onTap: () async {
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        Btn('Take photo', icon: Icons.photo_camera_outlined, onTap: () async {
+          final bytes = await takePhoto(context, title: 'Photo of the paper');
+          if (bytes == null) return;
+          p.docs.add(Doc(id: newId(), kind: 'Paper', name: photoName(), bytes: bytes, addedAt: DateTime.now()));
+          s.touch();
+        }),
+        Btn('Upload paper', icon: Icons.upload_file_rounded, kind: BtnKind.ghost, onTap: () async {
           final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf']);
           if (files.isEmpty) return;
           final f = files.first;
           p.docs.add(Doc(id: newId(), kind: 'Paper', name: f.name, bytes: await f.readAsBytes(), addedAt: DateTime.now()));
           s.touch();
         }),
-      ),
+      ]),
     ]);
   }
 }

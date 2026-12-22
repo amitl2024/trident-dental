@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -173,159 +174,194 @@ class _Timeline extends StatelessWidget {
   final ValueChanged<DateTime>? onDayTap;
   const _Timeline({required this.days, this.onDayTap});
 
-  static const startHour = 9, endHour = 20;
-  static const hourH = 84.0;
+  static const hourH = 96.0;
+  static const minDayW = 150.0; // narrower than this and the week scrolls sideways
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
     final multi = days.length > 1;
     final now = DateTime.now();
+
+    // 9 am to 8 pm, and longer when a visit is earlier or later, so none is cut off.
+    var startHour = 9, endHour = 20;
+    for (final a in days.expand(s.apptsOn)) {
+      final endMinute = a.start.hour * 60 + a.start.minute + a.minutes;
+      startHour = min(startHour, a.start.hour);
+      endHour = max(endHour, (endMinute / 60).ceil());
+    }
+
+    final grid = Column(children: [
+      if (multi)
+        Container(
+          padding: const EdgeInsets.only(left: 64),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: T.line))),
+          child: Row(children: [
+            for (final d in days)
+              Expanded(
+                child: Press(
+                  onTap: onDayTap == null ? null : () => onDayTap!(d),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Column(children: [
+                      Text(DateFormat('EEE').format(d), style: T.body(11.5, color: sameDay(d, now) ? T.teal : T.inkFaint)),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: sameDay(d, now) ? T.teal : Colors.transparent, shape: BoxShape.circle),
+                        child: Text('${d.day}', style: T.display(20, color: sameDay(d, now) ? Colors.white : T.ink)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      SizedBox(
+        height: hourH * (endHour - startHour),
+        child: LayoutBuilder(builder: (c, cons) {
+          final colW = (cons.maxWidth - 64) / days.length;
+          final children = <Widget>[];
+          // hour lines
+          for (var h = startHour; h < endHour; h++) {
+            final y = (h - startHour) * hourH;
+            children.add(Positioned(
+              left: 0,
+              right: 0,
+              top: y,
+              child: Row(children: [
+                SizedBox(
+                  width: 64,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 14, top: 6),
+                    child: Text(DateFormat('h a').format(DateTime(2000, 1, 1, h)).toLowerCase(), style: T.body(12.5, color: T.inkFaint, w: FontWeight.w700)),
+                  ),
+                ),
+                Expanded(child: Container(height: 1, color: T.line.withValues(alpha: h == startHour ? 0 : 1))),
+              ]),
+            ));
+          }
+          // column separators
+          for (var i = 1; i < days.length; i++) {
+            children.add(Positioned(top: 0, bottom: 0, left: 64 + colW * i, child: Container(width: 1, color: T.line.withValues(alpha: 0.7))));
+          }
+          // appointments
+          for (var i = 0; i < days.length; i++) {
+            for (final (a, lane, nLanes) in _lanes(s.apptsOn(days[i]))) {
+              final top = ((a.start.hour + a.start.minute / 60) - startHour) * hourH;
+              final height = a.minutes / 60 * hourH - 4;
+              final laneW = (colW - 10) / nLanes;
+              children.add(Positioned(
+                top: top + 2,
+                left: 64 + colW * i + 5 + laneW * lane,
+                width: laneW - 4,
+                height: height,
+                child: _Block(a: a),
+              ));
+            }
+          }
+          // now line
+          final todayIdx = days.indexWhere((d) => sameDay(d, now));
+          final nowY = ((now.hour + now.minute / 60) - startHour) * hourH;
+          if (todayIdx >= 0 && nowY > 0 && nowY < hourH * (endHour - startHour)) {
+            children.add(Positioned(
+              top: nowY - 5,
+              left: 64 + colW * todayIdx - 5,
+              width: colW + 5,
+              child: Row(children: [
+                Container(width: 8, height: 8, decoration: const BoxDecoration(color: T.danger, shape: BoxShape.circle)),
+                Expanded(child: Container(height: 1.5, color: T.danger)),
+              ]),
+            ));
+          }
+          return Stack(children: children);
+        }),
+      ),
+    ]);
+
     return Container(
       decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line), boxShadow: T.lift),
       clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        if (multi)
-          Container(
-            padding: const EdgeInsets.only(left: 64),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: T.line))),
-            child: Row(children: [
-              for (final d in days)
-                Expanded(
-                  child: Press(
-                    onTap: onDayTap == null ? null : () => onDayTap!(d),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Column(children: [
-                        Text(DateFormat('EEE').format(d), style: T.body(11.5, color: sameDay(d, now) ? T.teal : T.inkFaint)),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 38,
-                          height: 38,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: sameDay(d, now) ? T.teal : Colors.transparent, shape: BoxShape.circle),
-                          child: Text('${d.day}', style: T.display(20, color: sameDay(d, now) ? Colors.white : T.ink)),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-        SizedBox(
-          height: hourH * (endHour - startHour),
-          child: LayoutBuilder(builder: (c, cons) {
-            final colW = (cons.maxWidth - 64) / days.length;
-            final children = <Widget>[];
-            // hour lines
-            for (var h = startHour; h < endHour; h++) {
-              final y = (h - startHour) * hourH;
-              children.add(Positioned(
-                left: 0,
-                right: 0,
-                top: y,
-                child: Row(children: [
-                  SizedBox(
-                    width: 64,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 14, top: 6),
-                      child: Text(DateFormat('h a').format(DateTime(2000, 1, 1, h)).toLowerCase(), style: T.body(12.5, color: T.inkFaint, w: FontWeight.w700)),
-                    ),
-                  ),
-                  Expanded(child: Container(height: 1, color: T.line.withValues(alpha: h == startHour ? 0 : 1))),
-                ]),
-              ));
-            }
-            // column separators
-            for (var i = 1; i < days.length; i++) {
-              children.add(Positioned(top: 0, bottom: 0, left: 64 + colW * i, child: Container(width: 1, color: T.line.withValues(alpha: 0.7))));
-            }
-            // appointments
-            for (var i = 0; i < days.length; i++) {
-              final list = s.apptsOn(days[i]);
-              // simple overlap lanes
-              final lanes = <List<Appointment>>[];
-              final laneOf = <Appointment, int>{};
-              for (final a in list) {
-                var placed = false;
-                for (var l = 0; l < lanes.length; l++) {
-                  if (!lanes[l].last.end.isAfter(a.start)) {
-                    lanes[l].add(a);
-                    laneOf[a] = l;
-                    placed = true;
-                    break;
-                  }
-                }
-                if (!placed) {
-                  lanes.add([a]);
-                  laneOf[a] = lanes.length - 1;
-                }
-              }
-              final nLanes = lanes.isEmpty ? 1 : lanes.length;
-              for (final a in list) {
-                final top = ((a.start.hour + a.start.minute / 60) - startHour) * hourH;
-                if (top < 0 || top > hourH * (endHour - startHour)) continue;
-                final laneW = (colW - 10) / nLanes;
-                children.add(Positioned(
-                  top: top + 2,
-                  left: 64 + colW * i + 5 + laneW * laneOf[a]!,
-                  width: laneW - 4,
-                  height: a.minutes / 60 * hourH - 4,
-                  child: _Block(a: a, compact: multi || nLanes > 2),
-                ));
-              }
-            }
-            // now line
-            final todayIdx = days.indexWhere((d) => sameDay(d, now));
-            final nowY = ((now.hour + now.minute / 60) - startHour) * hourH;
-            if (todayIdx >= 0 && nowY > 0 && nowY < hourH * (endHour - startHour)) {
-              children.add(Positioned(
-                top: nowY - 5,
-                left: 64 + colW * todayIdx - 5,
-                width: colW + 5,
-                child: Row(children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: T.danger, shape: BoxShape.circle)),
-                  Expanded(child: Container(height: 1.5, color: T.danger)),
-                ]),
-              ));
-            }
-            return Stack(children: children);
-          }),
-        ),
-      ]),
+      child: !multi
+          ? grid
+          : LayoutBuilder(builder: (c, cons) {
+              final need = 64 + minDayW * days.length;
+              if (cons.maxWidth >= need) return grid;
+              return SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: need, child: grid));
+            }),
     );
+  }
+
+  /// Puts visits that overlap side by side. Gives each visit its lane and how many
+  /// lanes its group needs, so a visit with no overlap gets the full width.
+  static List<(Appointment, int, int)> _lanes(List<Appointment> sorted) {
+    final out = <(Appointment, int, int)>[];
+    var group = <(Appointment, int)>[];
+    var laneEnds = <DateTime>[];
+    void closeGroup() {
+      out.addAll([for (final (a, lane) in group) (a, lane, laneEnds.length)]);
+      group = [];
+      laneEnds = [];
+    }
+
+    for (final a in sorted) {
+      if (laneEnds.every((end) => !end.isAfter(a.start))) closeGroup();
+      var lane = laneEnds.indexWhere((end) => !end.isAfter(a.start));
+      if (lane < 0) {
+        lane = laneEnds.length;
+        laneEnds.add(a.end);
+      } else {
+        laneEnds[lane] = a.end;
+      }
+      group.add((a, lane));
+    }
+    closeGroup();
+    return out;
   }
 }
 
 class _Block extends StatelessWidget {
   final Appointment a;
-  final bool compact;
-  const _Block({required this.a, required this.compact});
+  const _Block({required this.a});
   @override
   Widget build(BuildContext context) {
     final s = context.read<Store>();
     final p = s.patient(a.patientId);
     final b = s.branch(a.branchId);
     final done = a.status == ApptStatus.done;
-    return Press(
-      scale: 0.98,
-      onTap: () => _showAppt(context, a),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(compact ? 8 : 12, 6, 6, 4),
-        decoration: BoxDecoration(
-          color: done ? T.sunk : b.color.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(6),
-          border: Border(left: BorderSide(color: done ? T.line : b.color, width: 3)),
-        ),
-        child: ClipRect(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: T.body(compact ? 12.5 : 14, color: done ? T.inkFaint : T.ink, w: FontWeight.w600)),
-            if (!compact)
-              Text('${timeOf(a.start)} · ${a.reason}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(12.5, color: T.inkFaint))
-            else
-              Text(timeOf(a.start), maxLines: 1, style: T.num(11, color: T.inkFaint)),
-          ]),
+    final nameColor = done ? T.inkFaint : T.ink;
+    Widget name(double size) =>
+        Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(size, color: nameColor, w: FontWeight.w600, height: 1.25));
+    // "10:30" is enough in a small block: the hour labels on the left show am or pm.
+    Widget time(double size, {bool short = false}) => Text(short ? DateFormat('h:mm').format(a.start) : timeOf(a.start), maxLines: 1, softWrap: false, style: T.body(size, color: T.inkSoft, w: FontWeight.w600, height: 1.25));
+
+    return Tooltip(
+      message: '${p.name} · ${timeOf(a.start)} · ${a.reason}',
+      waitDuration: const Duration(milliseconds: 400),
+      child: Press(
+        scale: 0.98,
+        onTap: () => _showAppt(context, a),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 4, 6, 4),
+          decoration: BoxDecoration(
+            color: done ? T.sunk : b.color.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(6),
+            border: Border(left: BorderSide(color: done ? T.line : b.color, width: 3)),
+          ),
+          child: ClipRect(
+            child: LayoutBuilder(builder: (c, box) {
+              // Three branches side by side in the week view leave too little width for one line.
+              if (box.maxWidth < 120) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name(12), time(10.5, short: box.maxWidth < 60)]);
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [Expanded(child: name(13.5)), const SizedBox(width: 6), time(12.5, short: box.maxWidth < 200)]),
+                Text(a.reason, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(12, color: T.inkFaint, height: 1.25)),
+              ]);
+            }),
+          ),
         ),
       ),
     );

@@ -41,7 +41,7 @@ class Patient {
   String branchId;
   String name;
   String phone;
-  int age;
+  final int ageWhenAdded; // the age typed on the day of createdAt
   Gender gender;
   String address;
   List<String> alerts;
@@ -54,7 +54,7 @@ class Patient {
     required this.branchId,
     required this.name,
     required this.phone,
-    required this.age,
+    required int age,
     required this.gender,
     this.address = '',
     List<String>? alerts,
@@ -62,8 +62,20 @@ class Patient {
     List<Doc>? docs,
     this.signature,
     this.consentAt,
-  })  : alerts = alerts ?? [],
+  })  : ageWhenAdded = age,
+        alerts = alerts ?? [],
         docs = docs ?? [];
+
+  /// Today's age. Worked out every time, so it goes up by itself.
+  int get age => ageOn(DateTime.now());
+
+  /// The typed age plus one for every full year since the patient was added.
+  int ageOn(DateTime day) {
+    var years = day.year - createdAt.year;
+    final reachedDate = day.month > createdAt.month || (day.month == createdAt.month && day.day >= createdAt.day);
+    if (!reachedDate) years--;
+    return ageWhenAdded + (years < 0 ? 0 : years);
+  }
 
   String get initials {
     final p = name.trim().split(RegExp(r'\s+'));
@@ -131,6 +143,7 @@ class Appointment {
   String reason;
   ApptStatus status;
   int token;
+  int queuePos; // place in the waiting list, changed by drag and drop
   Reminder reminder;
   Appointment({
     required this.id,
@@ -141,6 +154,7 @@ class Appointment {
     this.reason = 'Check-up',
     this.status = ApptStatus.booked,
     this.token = 0,
+    this.queuePos = 0,
     this.reminder = Reminder.scheduled,
   });
   DateTime get end => start.add(Duration(minutes: minutes));
