@@ -178,7 +178,12 @@ class Pill extends StatelessWidget {
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null || on) ...[Icon(on ? Icons.check_rounded : icon, size: 16, color: on ? Colors.white : T.inkFaint), const SizedBox(width: 6)],
-            Text(label, style: T.body(big ? 14.5 : 13.5, color: on ? Colors.white : T.ink, w: on ? FontWeight.w700 : FontWeight.w500)),
+            Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.body(big ? 14.5 : 13.5, color: on ? Colors.white : T.ink, w: on ? FontWeight.w700 : FontWeight.w500)),
+            ),
           ]),
         ),
       );
@@ -224,7 +229,7 @@ class AlertTag extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.warning_amber_rounded, size: 13, color: T.danger),
           const SizedBox(width: 4),
-          Text(text, style: T.body(12, color: T.danger, w: FontWeight.w600)),
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(12, color: T.danger, w: FontWeight.w600))),
         ]),
       );
 }

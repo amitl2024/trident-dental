@@ -6,6 +6,7 @@ import '../data/catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
+import '../widgets/camera.dart';
 import '../widgets/signature_pad.dart';
 import '../widgets/ui.dart';
 import 'calendar.dart';
@@ -30,6 +31,8 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
   final address = TextEditingController();
   Gender? gender;
   final alerts = <String>{};
+  final other = TextEditingController(); // a health problem that is not in the list
+  bool typingOther = false;
   final docs = <Doc>[];
   final sig = SignatureController();
   String? branchId;
@@ -54,6 +57,29 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
     final bytes = await f.readAsBytes();
     if (!mounted) return;
     setState(() => docs.add(Doc(id: newId(), kind: kind, name: f.name, bytes: bytes, addedAt: DateTime.now())));
+  }
+
+  Future<void> _photo(String kind) async {
+    final bytes = await takePhoto(context, title: kind);
+    if (bytes == null || !mounted) return;
+    setState(() => docs.add(Doc(id: newId(), kind: kind, name: photoName(), bytes: bytes, addedAt: DateTime.now())));
+  }
+
+  void _addOther() {
+    final typed = other.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    setState(() {
+      if (typed.isNotEmpty) {
+        // "diabetes" typed by hand should tick the Diabetes button, not make a second one.
+        alerts.add([...alertOptions, ...alerts].firstWhere((a) => a.toLowerCase() == typed.toLowerCase(), orElse: () => typed));
+      }
+      other.clear();
+      typingOther = false;
+    });
+  }
+
+  void _next() {
+    if (step == 0) _addOther(); // keeps a typed problem even if Add was not pressed
+    setState(() => step++);
   }
 
   Future<void> _save() async {
@@ -190,7 +216,28 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final a in alertOptions)
           Pill(a, big: true, icon: Icons.add_rounded, color: T.danger, on: alerts.contains(a), onTap: () => setState(() => alerts.contains(a) ? alerts.remove(a) : alerts.add(a))),
+        for (final a in alerts.where((a) => !alertOptions.contains(a)))
+          Pill(a, big: true, on: true, onTap: () => setState(() => alerts.remove(a))),
+        if (!typingOther) Pill('Other', big: true, icon: Icons.edit_outlined, onTap: () => setState(() => typingOther = true)),
       ]),
+      if (typingOther) ...[
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: other,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [LengthLimitingTextInputFormatter(40)],
+              onSubmitted: (_) => _addOther(),
+              style: T.body(16),
+              decoration: const InputDecoration(hintText: 'Type the health problem, e.g. Epilepsy'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Btn('Add', icon: Icons.add_rounded, big: true, onTap: _addOther),
+        ]),
+      ],
       if (s.me!.isDoctor) ...[
         const SizedBox(height: 24),
         Text('Branch', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
@@ -205,10 +252,10 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
 
   Widget _documents() {
     const kinds = [
-      ('Insurance card', Icons.health_and_safety_outlined, T.inkSoft),
-      ('ID proof', Icons.badge_outlined, T.inkSoft),
-      ('Old report / X-ray', Icons.description_outlined, T.inkSoft),
-      ('Other', Icons.attach_file_rounded, T.inkSoft),
+      ('Insurance card', Icons.health_and_safety_outlined),
+      ('ID proof', Icons.badge_outlined),
+      ('Old report / X-ray', Icons.description_outlined),
+      ('Other', Icons.attach_file_rounded),
     ];
     return _wrap([
       Text('Upload papers', style: T.display(isPhone(context) ? 26 : 32)),
@@ -219,32 +266,30 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
         final cols = cons.maxWidth > 560 ? 4 : 2;
         final w = (cons.maxWidth - 12 * (cols - 1)) / cols;
         return Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final (k, ic, col) in kinds)
+          for (final (k, ic) in kinds)
             SizedBox(
               width: w,
-              child: Press(
-                onTap: () => _pick(k),
-                child: Container(
-                  height: 150,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line, width: 1.3)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line, width: 1.3)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
                     Container(
-                      width: 50,
-                      height: 50,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(8)),
                       child: Icon(ic, color: T.inkSoft, size: 20),
                     ),
                     const Spacer(),
-                    Text(k, style: T.body(15.5, w: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Row(children: [
-                      const Icon(Icons.add_circle_outline_rounded, size: 15, color: T.teal),
-                      const SizedBox(width: 4),
-                      Text(docs.any((d) => d.kind == k) ? 'Add more' : 'Tap to add', style: T.body(13, color: T.teal, w: FontWeight.w700)),
-                    ]),
+                    if (docs.any((d) => d.kind == k)) Text('${docs.where((d) => d.kind == k).length} added', style: T.body(12.5, color: T.good, w: FontWeight.w700)),
                   ]),
-                ),
+                  const SizedBox(height: 12),
+                  Text(k, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(15, w: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  Btn('Take photo', icon: Icons.photo_camera_outlined, kind: BtnKind.soft, expand: true, onTap: () => _photo(k)),
+                  const SizedBox(height: 8),
+                  Btn('Choose file', icon: Icons.attach_file_rounded, kind: BtnKind.ghost, expand: true, onTap: () => _pick(k)),
+                ]),
               ),
             ),
         ]);
@@ -336,7 +381,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
                   kind: step == 2 ? BtnKind.coral : BtnKind.teal,
                   big: true,
                   expand: true,
-                  onTap: can ? () => step == 2 ? _save() : setState(() => step++) : null),
+                  onTap: can ? () => step == 2 ? _save() : _next() : null),
             ),
           ]),
         ),

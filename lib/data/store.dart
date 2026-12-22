@@ -135,12 +135,35 @@ class Store extends ChangeNotifier {
   /// Walk-in: puts the patient straight into today's waiting queue.
   Appointment walkIn(String patientId, {String reason = 'Check-up'}) {
     final a = book(patientId: patientId, start: DateTime.now(), reason: reason, remind: false);
-    a.status = ApptStatus.waiting;
-    notifyListeners();
+    setStatus(a, ApptStatus.waiting);
     return a;
   }
 
+  /// The waiting list in the order the desk arranged it. First one goes in next.
+  List<Appointment> waitingOn(DateTime day) => apptsOn(day).where((a) => a.status == ApptStatus.waiting).toList()
+    ..sort((a, b) {
+      final byPlace = a.queuePos.compareTo(b.queuePos);
+      return byPlace != 0 ? byPlace : a.start.compareTo(b.start);
+    });
+
+  /// Puts [a] in the waiting list at [index], then renumbers the whole list.
+  void moveToWaiting(Appointment a, int index) {
+    final queue = waitingOn(a.start)..remove(a);
+    queue.insert(index.clamp(0, queue.length), a);
+    for (var i = 0; i < queue.length; i++) {
+      queue[i].queuePos = i;
+    }
+    a.status = ApptStatus.waiting;
+    notifyListeners();
+  }
+
   void setStatus(Appointment a, ApptStatus s) {
+    if (s == ApptStatus.waiting) {
+      // Joins after the last person with an earlier time, so a hand-made order is kept.
+      final queue = waitingOn(a.start)..remove(a);
+      moveToWaiting(a, queue.lastIndexWhere((o) => !o.start.isAfter(a.start)) + 1);
+      return;
+    }
     if (s == ApptStatus.inChair) {
       for (final o in appts.where((o) => o.branchId == a.branchId && o.status == ApptStatus.inChair)) {
         o.status = ApptStatus.done;
