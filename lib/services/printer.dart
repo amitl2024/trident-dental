@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -25,7 +26,7 @@ pw.Widget _letterhead(Branch b) => pw.Column(crossAxisAlignment: pw.CrossAxisAli
         pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
           pw.Text('${b.name} branch', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
           pw.Text('${b.area}, ${b.name}', style: const pw.TextStyle(fontSize: 10, color: _soft)),
-          pw.Text('Mon–Sat  10 am – 8 pm', style: const pw.TextStyle(fontSize: 10, color: _soft)),
+          pw.Text('Mon to Sat, 10 am to 8 pm', style: const pw.TextStyle(fontSize: 10, color: _soft)),
         ]),
       ]),
       pw.SizedBox(height: 10),
@@ -108,6 +109,59 @@ class Printer {
       ]),
     ));
     await Printing.layoutPdf(onLayout: (_) => doc.save(), name: 'Rx-${p.name}-${_d(v.date)}');
+  }
+
+  static Future<void> bill(Patient p, Bill x, Branch b) async {
+    await Printing.layoutPdf(onLayout: (_) => billPdf(p, x, b), name: 'Bill-${x.code}-${p.name}');
+  }
+
+  /// A5 bill. The built-in PDF font has no rupee sign, so amounts say Rs.
+  static Future<Uint8List> billPdf(Patient p, Bill x, Branch b) {
+    String rs(int v) => 'Rs. ${NumberFormat('#,##,##0', 'en_IN').format(v)}';
+    pw.Widget sum(String k, String v, {bool bold = false, PdfColor? color}) => pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 3),
+          child: pw.Row(children: [
+            pw.Spacer(),
+            pw.SizedBox(width: 90, child: pw.Text(k, style: pw.TextStyle(fontSize: 11, color: color ?? _soft))),
+            pw.SizedBox(
+              width: 90,
+              child: pw.Text(v, textAlign: pw.TextAlign.right, style: pw.TextStyle(fontSize: bold ? 13 : 11, color: color, fontWeight: bold ? pw.FontWeight.bold : null)),
+            ),
+          ]),
+        );
+    final doc = pw.Document(title: 'Bill ${x.code}');
+    doc.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a5,
+      margin: const pw.EdgeInsets.all(28),
+      build: (c) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        _letterhead(b),
+        _patientRow(p, x.date),
+        pw.SizedBox(height: 14),
+        pw.Text('Bill ${x.code}', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _teal)),
+        pw.SizedBox(height: 6),
+        pw.TableHelper.fromTextArray(
+          border: null,
+          headerStyle: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: _soft),
+          cellStyle: const pw.TextStyle(fontSize: 11),
+          headerDecoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line))),
+          rowDecoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: _line, width: 0.5))),
+          cellPadding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          headers: ['#', 'Treatment', 'Amount'],
+          columnWidths: {0: const pw.FixedColumnWidth(18), 1: const pw.FlexColumnWidth(), 2: const pw.FixedColumnWidth(90)},
+          cellAlignments: {2: pw.Alignment.centerRight},
+          headerAlignments: {2: pw.Alignment.centerRight},
+          data: [for (var i = 0; i < x.items.length; i++) ['${i + 1}', x.items[i].name, rs(x.items[i].amount)]],
+        ),
+        pw.SizedBox(height: 8),
+        if (x.discount > 0) sum('Discount', '- ${rs(x.discount)}'),
+        sum('Total', rs(x.total), bold: true),
+        for (final m in x.payments) sum('Paid ${DateFormat('d MMM').format(m.at)}', rs(m.amount)),
+        if (x.due > 0) sum('Still to pay', rs(x.due), bold: true, color: _coral),
+        pw.Spacer(),
+        _sign(),
+      ]),
+    ));
+    return doc.save();
   }
 
   static Future<void> casePaper(Patient p, List<Visit> visits, Branch b) async {

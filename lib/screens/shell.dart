@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
+import '../data/lang.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/dental.dart';
@@ -137,6 +138,8 @@ class _Sidebar extends StatelessWidget {
               const SizedBox(height: 8),
             ...rows,
             const Spacer(),
+            if (wide) const LangButton(wide: true) else const Center(child: LangButton(size: 44)),
+            const SizedBox(height: 8),
             Container(height: 1, color: T.line),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -160,7 +163,7 @@ class _Sidebar extends StatelessWidget {
                           Text(me.isDoctor ? 'Doctor · admin' : 'Front desk', style: T.body(12, color: T.inkFaint)),
                         ]),
                       ),
-                      const Tooltip(message: 'Log out', child: Icon(Icons.logout_rounded, size: 18, color: T.inkFaint)),
+                      Tooltip(message: tr('Log out'), child: const Icon(Icons.logout_rounded, size: 18, color: T.inkFaint)),
                     ],
                   ]),
                 ),
@@ -289,6 +292,54 @@ void _confirmLogout(BuildContext context) async {
   if (ok == true && context.mounted) context.read<Store>().logout();
 }
 
+/// Changes the language of every screen and of the WhatsApp messages.
+class LangButton extends StatelessWidget {
+  final double size;
+  final bool wide;
+  const LangButton({super.key, this.size = 46, this.wide = false});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<Store>();
+    return PopupMenuButton<Lang>(
+      tooltip: tr('Language'),
+      color: T.surface,
+      surfaceTintColor: Colors.transparent,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: T.line)),
+      onSelected: s.setLang,
+      itemBuilder: (_) => [
+        for (final e in langNames.entries)
+          PopupMenuItem(
+            value: e.key,
+            height: 48,
+            child: Row(children: [
+              Expanded(child: Text(e.value, style: T.body(16, color: s.lang == e.key ? T.brand : T.ink, w: s.lang == e.key ? FontWeight.w600 : FontWeight.w400))),
+              if (s.lang == e.key) const Icon(Icons.check_rounded, size: 20, color: T.brand),
+            ]),
+          ),
+      ],
+      child: wide
+          ? SizedBox(
+              height: 44,
+              child: Row(children: [
+                const SizedBox(width: 12),
+                const Icon(Icons.translate_rounded, size: 19, color: T.inkSoft),
+                const SizedBox(width: 12),
+                Expanded(child: Text(langNames[s.lang]!, style: T.body(15, color: T.inkSoft, w: FontWeight.w500))),
+                const Icon(Icons.expand_more_rounded, size: 20, color: T.inkFaint),
+                const SizedBox(width: 8),
+              ]),
+            )
+          : Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(color: T.surface, border: Border.all(color: T.line), borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.translate_rounded, size: 19, color: T.inkSoft),
+            ),
+    );
+  }
+}
+
 void logoutFromPhone(BuildContext context) => _confirmLogout(context);
 
 /// Which branch the money and report figures are for. Doctor only.
@@ -338,9 +389,11 @@ class BranchMenu extends StatelessWidget {
 class PeriodRow extends StatelessWidget {
   final DateTime month;
   final ValueChanged<DateTime> onChange;
-  const PeriodRow({super.key, required this.month, required this.onChange});
+  final bool showMonth;
+  const PeriodRow({super.key, required this.month, required this.onChange, this.showMonth = true});
   @override
   Widget build(BuildContext context) {
+    if (!showMonth) return const Align(alignment: Alignment.centerLeft, widthFactor: 1, child: BranchMenu());
     final now = DateTime.now();
     final phone = isTight(context);
     final wide = isWide(context);

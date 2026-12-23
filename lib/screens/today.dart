@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../services/whatsapp.dart';
@@ -13,6 +14,7 @@ import 'money.dart';
 import 'new_patient.dart';
 import 'patient_profile.dart';
 import 'patients.dart';
+import 'reminders.dart';
 import 'shell.dart';
 
 class TodayScreen extends StatefulWidget {
@@ -34,7 +36,8 @@ class _TodayScreenState extends State<TodayScreen> {
     final done = list.where((a) => a.status == ApptStatus.done).toList();
     final phone = isPhone(context);
     final wide = MediaQuery.sizeOf(context).width >= 1180;
-    final where = '${s.branch(s.workingBranch).name} front desk';
+    final here = s.branch(s.workingBranch).name;
+    final where = phone ? here : '$here front desk';
 
     return PageBody(children: [
       Rise(
@@ -43,7 +46,7 @@ class _TodayScreenState extends State<TodayScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Today', style: T.display(phone ? 30 : 36)),
               const SizedBox(height: 2),
-              Text('${DateFormat('EEE, d MMM').format(DateTime.now())}  ·  $where', style: T.body(14, color: T.inkFaint)),
+              Text('${DateFormat('EEE, d MMM').format(DateTime.now())}  ·  $where', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(14, color: T.inkFaint)),
             ]),
           ),
           Container(
@@ -52,6 +55,8 @@ class _TodayScreenState extends State<TodayScreen> {
             child: Text('${list.length} visits', style: T.body(13, color: T.brand, w: FontWeight.w600)),
           ),
           if (phone) ...[
+            const SizedBox(width: 8),
+            const LangButton(size: 40),
             const SizedBox(width: 8),
             Press(
               onTap: () => logoutFromPhone(context),
@@ -81,6 +86,8 @@ class _TodayScreenState extends State<TodayScreen> {
         const SizedBox(height: 12),
         Rise(index: 3, child: _DayTally(all: list)),
       ],
+      const SizedBox(height: 12),
+      const RemindersCard(),
       const SizedBox(height: 24),
       if (!phone)
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -317,7 +324,7 @@ class _MiniIcon extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(left: 6),
         child: Tooltip(
-          message: tip,
+          message: tr(tip),
           child: Press(
             onTap: onTap,
             child: Container(

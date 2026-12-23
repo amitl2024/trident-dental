@@ -154,6 +154,23 @@ class BillItem {
   const BillItem(this.name, this.amount);
 }
 
+/// Money received against a bill, on the day it came in.
+class Payment {
+  final DateTime at;
+  final int amount;
+  final PayMode mode;
+  const Payment(this.at, this.amount, this.mode);
+}
+
+/// A branch's cash count at the end of a day.
+class DayClose {
+  final String branchId;
+  final DateTime day;
+  final int expected, counted;
+  const DayClose({required this.branchId, required this.day, required this.expected, required this.counted});
+  int get gap => counted - expected;
+}
+
 class Bill {
   final String id;
   final String patientId;
@@ -161,8 +178,8 @@ class Bill {
   final DateTime date;
   final List<BillItem> items;
   int discount;
-  int paid;
-  PayMode mode;
+  int no; // running number inside the branch, given by the store
+  final List<Payment> payments;
   Bill({
     required this.id,
     required this.patientId,
@@ -170,9 +187,15 @@ class Bill {
     required this.date,
     required this.items,
     this.discount = 0,
-    required this.paid,
-    this.mode = PayMode.cash,
-  });
+    this.no = 0,
+    required int paid,
+    PayMode mode = PayMode.cash,
+  }) : payments = [if (paid > 0) Payment(date, paid, mode)];
+
+  /// S-0042: branch letter and running number.
+  String get code => '${branchId[0].toUpperCase()}-${'$no'.padLeft(4, '0')}';
+  int get paid => payments.fold(0, (t, p) => t + p.amount);
+  PayMode get mode => payments.isEmpty ? PayMode.cash : payments.last.mode;
   int get total => items.fold(0, (s, i) => s + i.amount) - discount;
   int get due => (total - paid).clamp(0, 1 << 31);
 }

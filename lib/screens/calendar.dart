@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
@@ -401,7 +401,7 @@ void _showAppt(BuildContext context, Appointment a) {
             ('Reason', a.reason),
             ('Token', '${a.token}'),
             ('Status', status),
-            ('WhatsApp', switch (a.reminder) { Reminder.scheduled => 'Reminder will go a day before', Reminder.sent => 'Reminder sent', Reminder.off => 'No reminder' }),
+            ('WhatsApp', switch (a.reminder) { Reminder.scheduled => 'Reminder not sent yet', Reminder.sent => 'Reminder sent', Reminder.off => 'No reminder' }),
           ])
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -639,7 +639,7 @@ class _BookingState extends State<_Booking> {
             child: Row(children: [
               const Icon(Icons.chat_outlined, color: T.inkSoft, size: 20),
               const SizedBox(width: 12),
-              Expanded(child: Text('WhatsApp reminder a day before', style: T.body(15, w: FontWeight.w600))),
+              Expanded(child: Text('Remind on WhatsApp the day before', style: T.body(15, w: FontWeight.w600))),
               Switch(value: remind, activeThumbColor: Colors.white, activeTrackColor: T.brand, onChanged: (v) => setState(() => remind = v)),
             ]),
           ),
@@ -649,7 +649,7 @@ class _BookingState extends State<_Booking> {
         padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 12, phone ? 16 : 24, 16),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: T.line))),
         child: Btn(
-          p == null ? 'Choose patient first' : (slot == null ? 'Choose a time' : 'Book ${DateFormat('d MMM').format(day)}, ${slot!.format(context)}'),
+          p == null ? 'Choose patient first' : (slot == null ? 'Choose a time' : 'Book ${DateFormat('d MMM').format(day)}, ${timeOf(DateTime(2000, 1, 1, slot!.hour, slot!.minute))}'),
           icon: Icons.check_rounded,
           kind: BtnKind.coral,
           big: true,

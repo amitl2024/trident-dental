@@ -1,8 +1,9 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../services/printer.dart';
@@ -180,7 +181,7 @@ class _ComposerState extends State<_Composer> {
                   maxLines: 5,
                   minLines: 3,
                   style: T.multi(T.body(16, height: 1.5)),
-                  decoration: const InputDecoration(hintText: 'Your spoken words appear here. You can also type or fix them.'),
+                  decoration: InputDecoration(hintText: tr('Your spoken words appear here. You can also type or fix them.')),
                 ),
               ]),
             ),
@@ -223,7 +224,7 @@ class _ComposerState extends State<_Composer> {
                 TextField(
                   controller: advice,
                   style: T.body(16, w: FontWeight.w500),
-                  decoration: const InputDecoration(hintText: 'Advice (optional)', prefixIcon: Icon(Icons.tips_and_updates_outlined)),
+                  decoration: InputDecoration(hintText: tr('Advice (optional)'), prefixIcon: Icon(Icons.tips_and_updates_outlined)),
                 ),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
@@ -284,7 +285,7 @@ class _ComposerState extends State<_Composer> {
                       Row(children: [
                         Switch(value: remind, activeThumbColor: Colors.white, activeTrackColor: T.brand, onChanged: (v) => setState(() => remind = v)),
                         const SizedBox(width: 6),
-                        Expanded(child: Text('Send WhatsApp reminder a day before', style: T.body(15, color: T.ink, w: FontWeight.w500))),
+                        Expanded(child: Text('Remind on WhatsApp the day before', style: T.body(15, color: T.ink, w: FontWeight.w500))),
                       ]),
                     ]),
                   ),

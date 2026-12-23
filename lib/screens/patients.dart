@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
@@ -31,8 +32,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
     final search = TextField(
       onChanged: (v) => setState(() => q = v),
       style: T.body(16),
-      decoration: const InputDecoration(
-        hintText: 'Name or mobile number',
+      decoration: InputDecoration(hintText: tr('Name or mobile number'),
         prefixIcon: Icon(Icons.search_rounded, size: 22, color: T.inkSoft),
         contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
         isDense: true,
@@ -147,7 +147,7 @@ class _SearchBodyState extends State<_SearchBody> {
           autofocus: true,
           onChanged: (v) => setState(() => q = v),
           style: T.body(18, w: FontWeight.w500),
-          decoration: const InputDecoration(hintText: 'Name or mobile', prefixIcon: Icon(Icons.search_rounded, size: 26)),
+          decoration: InputDecoration(hintText: tr('Name or mobile'), prefixIcon: Icon(Icons.search_rounded, size: 26)),
         ),
       ),
       Expanded(

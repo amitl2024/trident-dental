@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/models.dart';
@@ -7,9 +7,11 @@ import '../theme/tokens.dart';
 import '../widgets/dental.dart';
 import '../widgets/ui.dart';
 import 'calendar.dart';
+import 'collect.dart';
 import 'money.dart';
 import 'new_patient.dart';
 import 'patients.dart';
+import 'reminders.dart';
 import 'shell.dart';
 import 'today.dart';
 
@@ -59,7 +61,7 @@ class DoctorToday extends StatelessWidget {
       const SizedBox(height: 24),
       if (isWide(context))
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 5, child: Column(children: [focus, const SizedBox(height: 24), const _Quick(), const SizedBox(height: 24), const _MoneyToday()])),
+          Expanded(flex: 5, child: Column(children: [focus, const SizedBox(height: 24), const _Quick(), const SizedBox(height: 24), const RemindersCard(), const SizedBox(height: 12), const _MoneyToday()])),
           const SizedBox(width: 32),
           Expanded(flex: 6, child: queues),
         ])
@@ -69,6 +71,8 @@ class DoctorToday extends StatelessWidget {
         const _Quick(),
         const SizedBox(height: 24),
         queues,
+        const RemindersCard(),
+        const SizedBox(height: 12),
         const _MoneyToday(),
       ],
     ]);
@@ -109,6 +113,8 @@ class _Header extends StatelessWidget {
       ),
       if (isPhone(context)) ...[
         const SizedBox(width: 8),
+        const LangButton(),
+        const SizedBox(width: 8),
         Semantics(
           button: true,
           label: 'Log out',
@@ -129,9 +135,10 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text.rich(TextSpan(text: text, style: T.display(18), children: [
-          if (count != null) TextSpan(text: '  $count', style: T.display(18, color: T.inkSoft)),
-        ])),
+        child: Row(children: [
+          Flexible(child: Text(text, style: T.display(18))),
+          if (count != null) Text('  $count', style: T.display(18, color: T.inkSoft)),
+        ]),
       );
 }
 
@@ -193,7 +200,7 @@ class FocusCard extends StatelessWidget {
                   child: here
                       ? Btn('Done', icon: Icons.check_rounded, kind: BtnKind.clear, big: true, expand: true, onTap: () {
                           s.setStatus(a, ApptStatus.done);
-                          toast(context, '${p.name.split(' ').first} is done');
+                          toast(context, '${p.name.split(' ').first} · Done');
                         })
                       : open,
                 ),
@@ -288,11 +295,12 @@ class _MoneyToday extends StatelessWidget {
   const _MoneyToday();
   @override
   Widget build(BuildContext context) {
-    final bills = context.watch<Store>().billsHere(DateTime.now());
+    final s = context.watch<Store>();
+    final bills = s.billsHere(DateTime.now());
     final due = bills.fold(0, (t, b) => t + b.due);
     return Panel(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      onTap: () => ShellState.of(context)?.go(3),
+      onTap: () => openDayClose(context),
       child: Row(children: [
         const IconTile(Icons.currency_rupee_rounded, bg: T.goodSoft, fg: T.good, size: 48),
         const SizedBox(width: 12),
@@ -302,7 +310,7 @@ class _MoneyToday extends StatelessWidget {
             if (due > 0) Text('${rupee(due)} still to collect', style: T.body(14, color: T.warn)),
           ]),
         ),
-        Text(rupee(bills.fold(0, (t, b) => t + b.paid)), style: T.display(20)),
+        Text(rupee(s.collectedOn(DateTime.now(), branchId: s.workingBranch)), style: T.display(20)),
         const SizedBox(width: 6),
         const Icon(Icons.chevron_right_rounded, color: T.inkSoft, size: 22),
       ]),

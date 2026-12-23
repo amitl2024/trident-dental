@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../data/lang.dart';
 import '../data/catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
@@ -134,6 +135,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
         ),
         const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final e in langNames.entries)
+            Press(
+              onTap: () => s.setLang(e.key),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Text(e.value, style: T.body(15, color: s.lang == e.key ? T.brand : T.inkSoft, w: s.lang == e.key ? FontWeight.w600 : FontWeight.w400)),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 4),
         Text('Demo PINs: doctor 1111, Sangli 2222, Miraj 3333, Kupwad 4444', textAlign: TextAlign.center, style: T.body(12, color: T.inkFaint)),
       ]),
     );

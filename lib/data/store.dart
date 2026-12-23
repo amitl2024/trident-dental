@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'catalog.dart';
+import 'lang.dart';
 import 'models.dart';
 
 const _uuid = Uuid();
@@ -26,6 +27,13 @@ class Store extends ChangeNotifier {
     const User('d3', 'Kupwad desk', Role.desk, 'kupwad', '4444'),
   ];
 
+  /// Language of the screens and of the WhatsApp messages.
+  Lang get lang => currentLang;
+  void setLang(Lang l) {
+    currentLang = l;
+    notifyListeners();
+  }
+
   User? me;
   String? atBranch; // the branch the doctor is sitting in today
   String? branchFilter; // Money and Reports only. null = all branches
@@ -35,6 +43,8 @@ class Store extends ChangeNotifier {
   final appts = <Appointment>[];
   final bills = <Bill>[];
   final expenses = <Expense>[];
+  final closings = <DayClose>[];
+  final _messaged = <String>{}; // 'missed:<appt>', 'recall:<patient>', 'due:<patient>'
 
   Store() {
     _seed();
@@ -168,13 +178,96 @@ class Store extends ChangeNotifier {
   List<Bill> billsOf(String pid) => bills.where((b) => b.patientId == pid).toList()..sort((a, b) => b.date.compareTo(a.date));
 
   void addBill(Bill b) {
+    b.no = bills.where((x) => x.branchId == b.branchId).fold(0, (m, x) => max(m, x.no)) + 1;
     bills.add(b);
     notifyListeners();
   }
 
   void collect(Bill b, int amount, PayMode mode) {
-    b.paid += amount;
-    b.mode = mode;
+    b.payments.add(Payment(DateTime.now(), amount, mode));
+    notifyListeners();
+  }
+
+  /// Money that came in between two dates, whatever day the bill was made.
+  int collectedBetween(DateTime from, DateTime to, {String? branchId, PayMode? mode}) => bills
+      .where((b) => branchId == null ? _visible(b.branchId) : b.branchId == branchId)
+      .expand((b) => b.payments)
+      .where((p) => !p.at.isBefore(from) && p.at.isBefore(to) && (mode == null || p.mode == mode))
+      .fold(0, (t, p) => t + p.amount);
+
+  int collectedOn(DateTime day, {String? branchId, PayMode? mode}) =>
+      collectedBetween(dayOf(day), dayOf(day).add(const Duration(days: 1)), branchId: branchId, mode: mode);
+
+  /// Patients who still owe, biggest amount first, with their unpaid bills (oldest first).
+  List<(Patient, List<Bill>)> get dues {
+    final by = <String, List<Bill>>{};
+    for (final b in bills.where((b) => b.due > 0 && _visible(b.branchId))) {
+      (by[b.patientId] ??= []).add(b);
+    }
+    int owed(List<Bill> l) => l.fold(0, (t, b) => t + b.due);
+    return [for (final e in by.entries) (patient(e.key), e.value..sort((a, b) => a.date.compareTo(b.date)))]
+      ..sort((a, b) => owed(b.$2).compareTo(owed(a.$2)));
+  }
+
+  DayClose? closingOf(String branchId, DateTime day) => closings.where((c) => c.branchId == branchId && sameDay(c.day, day)).firstOrNull;
+
+  void closeDay(String branchId, DateTime day, int counted) {
+    closings.removeWhere((c) => c.branchId == branchId && sameDay(c.day, day));
+    closings.add(DayClose(branchId: branchId, day: dayOf(day), expected: collectedOn(day, branchId: branchId, mode: PayMode.cash), counted: counted));
+    notifyListeners();
+  }
+
+  // ───── reminders and follow-ups, for the branch being worked in
+  /// Tomorrow, or Monday when tomorrow is Sunday.
+  DateTime get nextWorkingDay {
+    final now = DateTime.now();
+    final t = DateTime(now.year, now.month, now.day + 1);
+    return t.weekday == DateTime.sunday ? DateTime(t.year, t.month, t.day + 1) : t;
+  }
+
+  List<Appointment> get toRemind =>
+      apptsOn(nextWorkingDay).where((a) => a.status == ApptStatus.booked && a.reminder != Reminder.off).toList();
+
+  bool _seenSince(String pid, DateTime d) => visits.any((v) => v.patientId == pid && v.date.isAfter(d)) || appts.any((a) => a.patientId == pid && a.status == ApptStatus.done && a.start.isAfter(d));
+
+  /// Booked in the last 60 days, did not come, and nothing booked since. One row per patient.
+  List<Appointment> get missed {
+    final today = dayOf(DateTime.now());
+    final last = <String, Appointment>{};
+    for (final a in appts) {
+      if (a.branchId != workingBranch || !a.start.isBefore(today) || a.start.isBefore(today.subtract(const Duration(days: 60)))) continue;
+      if (a.status != ApptStatus.missed && a.status != ApptStatus.booked) continue;
+      if (_comingOrHere(a.patientId) || _seenSince(a.patientId, a.start)) continue;
+      final o = last[a.patientId];
+      if (o == null || a.start.isAfter(o.start)) last[a.patientId] = a;
+    }
+    return last.values.toList()..sort((a, b) => b.start.compareTo(a.start));
+  }
+
+  /// Last seen six months ago or more, with nothing booked.
+  List<(Patient, DateTime)> get overdue {
+    final now = DateTime.now();
+    final limit = DateTime(now.year, now.month - 6, now.day);
+    return [
+      for (final p in myPatients)
+        if (visitsOf(p.id).firstOrNull case final v?)
+          if (v.date.isBefore(limit) && !_comingOrHere(p.id) && !_seenSince(p.id, limit)) (p, v.date),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
+  }
+
+  bool _comingOrHere(String pid) {
+    final today = dayOf(DateTime.now());
+    return appts.any((a) => a.patientId == pid && !a.start.isBefore(today) && a.status != ApptStatus.missed);
+  }
+
+  bool messaged(String key) => _messaged.contains(key);
+  void markMessaged(String key) {
+    _messaged.add(key);
+    notifyListeners();
+  }
+
+  void markReminded(Appointment a) {
+    a.reminder = Reminder.sent;
     notifyListeners();
   }
 
@@ -330,5 +423,30 @@ class Store extends ChangeNotifier {
       }
     }
     expenses.removeWhere((e) => e.date.isAfter(now));
+
+    // Two who missed a visit and two not seen for months, per branch.
+    const away = ['Vandana Sutar', 'Dilip Khot', 'Rekha Bhosale', 'Anil Magdum', 'Sunil Kamble', 'Jyoti Mali', 'Ramesh Koli', 'Usha Sawant', 'Pramod Yadav', 'Seema Lohar', 'Arun Powar', 'Nanda Kadam'];
+    for (final (i, name) in away.indexed) {
+      final b = branches[i % 3];
+      final missedOne = i < 6;
+      final last = today.subtract(Duration(days: missedOne ? 20 + i * 3 : 190 + i * 9)).add(const Duration(hours: 11));
+      final p = Patient(id: newId(), branchId: b.id, name: name, phone: '9${800000000 + r.nextInt(199999999)}', age: 24 + i * 4,
+          gender: const {'Vandana', 'Rekha', 'Jyoti', 'Usha', 'Seema', 'Nanda'}.contains(name.split(' ').first) ? Gender.female : Gender.male, createdAt: last, consentAt: last);
+      final t = i.isEven ? 'Root canal' : 'Cleaning';
+      patients.add(p);
+      visits.add(Visit(id: newId(), patientId: p.id, branchId: b.id, date: last, treatments: [t], note: 'Come again for the next sitting.'));
+      bills.add(Bill(id: newId(), patientId: p.id, branchId: b.id, date: last, items: [BillItem(t, priceOf(t))], paid: priceOf(t)));
+      if (missedOne) {
+        appts.add(Appointment(id: newId(), patientId: p.id, branchId: b.id, start: today.subtract(Duration(days: 2 + i)).add(const Duration(hours: 12)), reason: t, token: 9, status: ApptStatus.missed, reminder: Reminder.sent));
+      }
+    }
+
+    // Bill numbers run in date order inside each branch.
+    for (final b in branches) {
+      final l = bills.where((x) => x.branchId == b.id).toList()..sort((a, c) => a.date.compareTo(c.date));
+      for (final (i, x) in l.indexed) {
+        x.no = i + 1;
+      }
+    }
   }
 }

@@ -1,13 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
 import '../widgets/dental.dart';
 import '../widgets/ui.dart';
+import 'bill_page.dart';
+import 'collect.dart';
 import 'patients.dart';
 import 'shell.dart';
 
@@ -25,30 +28,31 @@ class _MoneyScreenState extends State<MoneyScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
     if (!s.me!.isDoctor) return const _DeskBilling();
-    final tabs = Segmented(labels: const ['Overview', 'Bills', 'Expenses'], index: tab, onTap: (i) => setState(() => tab = i));
-    final period = PeriodRow(month: month, onChange: (m) => setState(() => month = m));
+    final tabs = Segmented(labels: const ['Overview', 'Bills', 'To collect', 'Expenses'], index: tab, onTap: (i) => setState(() => tab = i));
+    final period = PeriodRow(showMonth: tab != 2, month: month, onChange: (m) => setState(() => month = m));
     return PageBody(children: [
       PageHead('Money', sub: 'Only you can see this page', actions: [
-        if (tab == 2)
+        if (tab == 3)
           Btn('Add expense', icon: Icons.add_rounded, onTap: () => openNewExpense(context))
         else
           Btn('New bill', icon: Icons.receipt_long_rounded, onTap: () => openNewBill(context)),
       ]),
       const SizedBox(height: 16),
-      if (isTight(context)) ...[
+      if (!isWide(context)) ...[
         tabs,
         const SizedBox(height: 8),
         period,
       ] else
         Row(children: [
-          Expanded(child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: tabs))),
+          Expanded(child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400), child: tabs))),
           const SizedBox(width: 12),
           period,
         ]),
       const SizedBox(height: 16),
       switch (tab) {
-        0 => _Overview(month: month),
+        0 => _Overview(month: month, onDues: () => setState(() => tab = 2)),
         1 => _BillList(month: month),
+        2 => const DuesList(),
         _ => _Expenses(month: month),
       },
     ]);
@@ -57,15 +61,16 @@ class _MoneyScreenState extends State<MoneyScreen> {
 
 class _Overview extends StatelessWidget {
   final DateTime month;
-  const _Overview({required this.month});
+  final VoidCallback onDues;
+  const _Overview({required this.month, required this.onDues});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
     final to = DateTime(month.year, month.month + 1);
-    final bills = s.billsBetween(month, to);
     final exps = s.expensesBetween(month, to);
-    final inMoney = bills.fold(0, (t, b) => t + b.paid);
-    final due = bills.fold(0, (t, b) => t + b.due);
+    final inMoney = s.collectedBetween(month, to);
+    final dues = s.dues;
+    final due = dues.fold(0, (t, x) => t + x.$2.fold(0, (u, b) => u + b.due));
     final out = exps.fold(0, (t, e) => t + e.amount);
     final left = inMoney - out;
     final phone = isPhone(context);
@@ -90,32 +95,35 @@ class _Overview extends StatelessWidget {
       ]),
     );
 
-    final owing = bills.where((b) => b.due > 0).length;
+    final owing = dues.length == 1 ? '1 patient' : '${dues.length} patients';
     final dueCard = Panel(
-      padding: EdgeInsets.all(phone ? 16 : 20),
-      child: phone
+      padding: EdgeInsets.all(isWide(context) ? 20 : 16),
+      onTap: onDues,
+      child: !isWide(context)
           ? Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Patients still owe', style: T.body(15, w: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text('$owing of ${bills.length} bills', style: T.body(14, color: T.inkSoft)),
+                  Text(owing, style: T.body(14, color: T.inkSoft)),
                 ]),
               ),
               Text(rupee(due), style: T.display(24, color: due > 0 ? T.warn : T.ink)),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right_rounded, color: T.inkSoft, size: 22),
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.hourglass_bottom_rounded, size: 20, color: T.inkFaint),
           const Spacer(),
-          Text(owing == 1 ? '1 bill' : '$owing bills', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
+          Text(owing, style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
         ]),
         const SizedBox(height: 16),
         Text('Patients still owe', style: T.body(15, color: T.inkSoft, w: FontWeight.w500)),
         const SizedBox(height: 4),
         Text(rupee(due), style: T.display(34, color: due > 0 ? T.warn : T.ink)),
         const SizedBox(height: 12),
-        Text('Visits billed: ${bills.length}', style: T.body(14, color: T.inkSoft)),
+        Text('Tap to see who', style: T.body(14, color: T.brand, w: FontWeight.w600)),
       ]),
     );
 
@@ -124,7 +132,7 @@ class _Overview extends StatelessWidget {
       for (final b in s.branches.where((b) => s.branchFilter == null || s.branchFilter == b.id))
         (
           b,
-          bills.where((x) => x.branchId == b.id).fold(0, (t, x) => t + x.paid),
+          s.collectedBetween(month, to, branchId: b.id),
           exps.where((x) => x.branchId == b.id).fold(0, (t, x) => t + x.amount),
         )
     ];
@@ -134,6 +142,8 @@ class _Overview extends StatelessWidget {
       if (isWide(context))
         IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(flex: 2, child: hero), const SizedBox(width: 16), Expanded(child: dueCard)]))
       else ...[hero, const SizedBox(height: 12), dueCard],
+      const SizedBox(height: 12),
+      const DayCloseCard(),
       const SizedBox(height: 32),
       const Label('Branch by branch'),
       Panel(
@@ -250,10 +260,10 @@ class BillTile extends StatelessWidget {
     final s = context.watch<Store>();
     final p = s.patient(b.patientId);
     final br = s.branch(b.branchId);
-    final mode = switch (b.mode) { PayMode.cash => 'Cash', PayMode.upi => 'UPI', PayMode.card => 'Card' };
+    final mode = modeName(b.mode);
     return Panel(
       padding: const EdgeInsets.all(16),
-      onTap: b.due > 0 ? () => _collect(context, b) : null,
+      onTap: () => openBill(context, b),
       child: Row(children: [
         Container(
           width: 52,
@@ -294,33 +304,10 @@ class BillTile extends StatelessWidget {
   }
 }
 
-void _collect(BuildContext context, Bill b) {
-  final s = context.read<Store>();
-  var mode = PayMode.cash;
-  showPanel(context, title: 'Take payment', width: 460, builder: (c) {
-    return StatefulBuilder(builder: (c, set) {
-      return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        Text(s.patient(b.patientId).name, style: T.body(16, w: FontWeight.w600)),
-        const SizedBox(height: 16),
-        Text('Still to pay', style: T.body(15, color: T.inkSoft)),
-        Text(rupee(b.due), style: T.display(48, color: T.warn)),
-        const SizedBox(height: 20),
-        _ModePicker(mode: mode, onChange: (m) => set(() => mode = m)),
-        const SizedBox(height: 24),
-        Btn('Received ${rupee(b.due)}', icon: Icons.check_rounded, kind: BtnKind.coral, big: true, expand: true, onTap: () {
-          s.collect(b, b.due, mode);
-          Navigator.pop(c);
-          toast(context, 'Payment saved');
-        }),
-      ]);
-    });
-  });
-}
-
-class _ModePicker extends StatelessWidget {
+class ModePicker extends StatelessWidget {
   final PayMode mode;
   final ValueChanged<PayMode> onChange;
-  const _ModePicker({required this.mode, required this.onChange});
+  const ModePicker({super.key, required this.mode, required this.onChange});
   @override
   Widget build(BuildContext context) => Row(children: [
         for (final (m, l, i) in [(PayMode.cash, 'Cash', Icons.payments_outlined), (PayMode.upi, 'UPI', Icons.qr_code_2_rounded), (PayMode.card, 'Card', Icons.credit_card_rounded)]) ...[
@@ -350,8 +337,14 @@ class _ModePicker extends StatelessWidget {
 
 // ───────────── Reception billing page
 
-class _DeskBilling extends StatelessWidget {
+class _DeskBilling extends StatefulWidget {
   const _DeskBilling();
+  @override
+  State<_DeskBilling> createState() => _DeskBillingState();
+}
+
+class _DeskBillingState extends State<_DeskBilling> {
+  int tab = 0;
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
@@ -361,17 +354,30 @@ class _DeskBilling extends StatelessWidget {
       PageHead('Billing', sub: 'Bills made today at ${s.branch(s.me!.branchId!).name}', actions: [
         Btn('New bill', icon: Icons.receipt_long_rounded, onTap: () => openNewBill(context)),
       ]),
-      const SizedBox(height: 24),
-      if (bills.isEmpty) const Empty(Icons.receipt_long_outlined, 'No bills made today'),
-      for (final b in bills) Padding(padding: const EdgeInsets.only(bottom: 8), child: BillTile(b: b)),
+      const SizedBox(height: 16),
+      Segmented(labels: ['Today (${bills.length})', 'To collect (${s.dues.length})'], index: tab, onTap: (i) => setState(() => tab = i)),
+      const SizedBox(height: 12),
+      if (tab == 1)
+        const DuesList()
+      else ...[
+        const DayCloseCard(),
+        const SizedBox(height: 12),
+        if (bills.isEmpty) const Empty(Icons.receipt_long_outlined, 'No bills made today'),
+        for (final b in bills) Padding(padding: const EdgeInsets.only(bottom: 8), child: BillTile(b: b)),
+      ],
     ]);
   }
 }
 
 // ───────────── New bill
 
-Future<void> openNewBill(BuildContext context, {Patient? patient}) =>
-    showPanel(context, title: 'New bill', width: 600, builder: (c) => _NewBill(patient: patient));
+/// Makes a bill, then shows it so it can be printed or sent.
+Future<void> openNewBill(BuildContext context, {Patient? patient}) async {
+  final b = await showPanel<Bill>(context, title: 'New bill', width: 600, builder: (c) => _NewBill(patient: patient));
+  if (b == null || !context.mounted) return;
+  toast(context, 'Bill saved');
+  await openBill(context, b);
+}
 
 class _NewBill extends StatefulWidget {
   final Patient? patient;
@@ -553,13 +559,13 @@ class _NewBillState extends State<_NewBill> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: T.num(16),
-                  decoration: const InputDecoration(hintText: '₹ amount'),
+                  decoration: InputDecoration(hintText: tr('₹ amount')),
                 ),
               ),
             ],
           ]),
           const SizedBox(height: 16),
-          _ModePicker(mode: mode, onChange: (m) => setState(() => mode = m)),
+          ModePicker(mode: mode, onChange: (m) => setState(() => mode = m)),
         ]),
       ),
       Container(
@@ -574,7 +580,7 @@ class _NewBillState extends State<_NewBill> {
           onTap: p == null || items.isEmpty
               ? null
               : () {
-                  s.addBill(Bill(
+                  final b = Bill(
                     id: newId(),
                     patientId: p!.id,
                     branchId: p!.branchId,
@@ -583,9 +589,9 @@ class _NewBillState extends State<_NewBill> {
                     discount: int.tryParse(discount.text) ?? 0,
                     paid: paid,
                     mode: mode,
-                  ));
-                  Navigator.pop(context);
-                  toast(context, 'Bill saved');
+                  );
+                  s.addBill(b);
+                  Navigator.pop(context, b);
                 },
         ),
       ),

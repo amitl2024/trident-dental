@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../services/printer.dart';
@@ -168,7 +169,7 @@ class _Header extends StatelessWidget {
               style: T.body(15, color: next == null ? T.inkFaint : T.ink, w: next == null ? FontWeight.w400 : FontWeight.w500)),
           if (next != null && next.reminder == Reminder.scheduled) ...[
             const SizedBox(width: 6),
-            const Tooltip(message: 'WhatsApp reminder set', child: Icon(Icons.notifications_none_rounded, size: 16, color: T.inkFaint)),
+            Tooltip(message: tr('WhatsApp reminder set'), child: const Icon(Icons.notifications_none_rounded, size: 16, color: T.inkFaint)),
           ],
         ]),
       ),
@@ -198,7 +199,7 @@ class _RoundIcon extends StatelessWidget {
   const _RoundIcon(this.icon, this.onTap, this.tip);
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: tip,
+        message: tr(tip),
         child: Press(
           onTap: onTap,
           child: Container(

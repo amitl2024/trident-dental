@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' as w show Text;
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../data/lang.dart';
 import '../data/models.dart';
+import '../data/store.dart';
 import '../theme/tokens.dart';
 
 final _inr = NumberFormat('#,##,##0', 'en_IN');
@@ -12,6 +16,25 @@ String shortDate(DateTime d) => DateFormat('d MMM').format(d);
 
 bool isPhone(BuildContext c) => MediaQuery.sizeOf(c).width < T.phone;
 bool isWide(BuildContext c) => MediaQuery.sizeOf(c).width >= T.wide;
+
+final _devanagari = RegExp('[\u0900-\u097F]');
+
+/// Text in the chosen language. Used in place of Flutter's own Text everywhere.
+class Text extends StatelessWidget {
+  final String data;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  const Text(this.data, {super.key, this.style, this.textAlign, this.maxLines, this.overflow});
+  @override
+  Widget build(BuildContext context) {
+    context.select<Store, Lang>((s) => s.lang); // repaint when the language changes
+    final t = tr(data);
+    final st = style ?? DefaultTextStyle.of(context).style;
+    return w.Text(t, style: _devanagari.hasMatch(t) ? T.multi(st) : style, textAlign: textAlign, maxLines: maxLines, overflow: overflow);
+  }
+}
 
 /// Anything tappable gets a soft press-down instead of a material ripple.
 class Press extends StatefulWidget {
@@ -128,7 +151,7 @@ class IconAction extends StatelessWidget {
               child: Icon(icon, size: 24, color: T.brand),
             ),
             const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkSoft, w: FontWeight.w500)),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkSoft, w: FontWeight.w500)),
           ]),
         ),
       );
@@ -276,7 +299,7 @@ class DateStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget arrow(IconData i, String tip, VoidCallback? f) => Tooltip(
-          message: tip,
+          message: tr(tip),
           child: Press(onTap: f, child: Container(width: 40, height: 42, color: Colors.transparent, child: Icon(i, size: 24, color: T.ink))),
         );
     return Container(
@@ -425,7 +448,7 @@ class Field extends StatelessWidget {
           autofocus: autofocus,
           inputFormatters: formatters,
           style: T.body(16, w: FontWeight.w500),
-          decoration: InputDecoration(hintText: hint, prefixIcon: icon == null ? null : Icon(icon, color: T.inkFaint, size: 20)),
+          decoration: InputDecoration(hintText: hint == null ? null : tr(hint!), prefixIcon: icon == null ? null : Icon(icon, color: T.inkFaint, size: 20)),
         ),
       ]);
 }

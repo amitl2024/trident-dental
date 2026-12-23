@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
@@ -346,14 +346,14 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
         ),
       ),
       const SizedBox(height: 20),
-      Text('${p.name} is saved', textAlign: TextAlign.center, style: T.display(32)),
+      Text('${p.name}\nSaved', textAlign: TextAlign.center, style: T.display(32)),
       const SizedBox(height: 8),
-      Text('Patient no. ${p.code}  ·  consent signed', textAlign: TextAlign.center, style: T.body(16, color: T.inkSoft)),
+      Text('Patient no.: ${p.code}  ·  consent signed', textAlign: TextAlign.center, style: T.body(16, color: T.inkSoft)),
       const SizedBox(height: 32),
       Btn('Send to waiting now', icon: Icons.chair_alt_outlined, kind: BtnKind.coral, big: true, expand: true, onTap: () {
         final a = s.walkIn(p.id);
         Navigator.pop(context);
-        toast(context, '${p.name.split(' ').first} is waiting · token ${a.token}');
+        toast(context, '${p.name.split(' ').first} · Waiting · token ${a.token}');
       }),
       const SizedBox(height: 12),
       Btn('Book a visit for later', icon: Icons.event_available_rounded, kind: BtnKind.soft, big: true, expand: true, onTap: () {

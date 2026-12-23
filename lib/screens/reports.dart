@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -43,7 +43,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           {...visits.where((v) => v.branchId == b.id).map((v) => v.patientId), ...appts.where((a) => a.branchId == b.id).map((a) => a.patientId)}.length,
           s.patients.where((p) => p.branchId == b.id && !p.createdAt.isBefore(month) && p.createdAt.isBefore(to)).length,
           visits.where((v) => v.branchId == b.id).length + appts.where((a) => a.branchId == b.id).length,
-          bills.where((x) => x.branchId == b.id).fold(0, (t, x) => t + x.paid),
+          s.collectedBetween(month, to, branchId: b.id),
           bills.where((x) => x.branchId == b.id).fold(0, (t, x) => t + x.due),
           exps.where((x) => x.branchId == b.id).fold(0, (t, x) => t + x.amount),
         ),
@@ -273,7 +273,7 @@ class _DayBars extends StatelessWidget {
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 16,
-                  child: OverflowBox(maxWidth: 32, child: Text((i + 1) % 5 == 0 || i == 0 ? '${i + 1}' : '', textAlign: TextAlign.center, softWrap: false, style: T.num(12, color: T.inkFaint, w: FontWeight.w400))),
+                  child: OverflowBox(maxWidth: 32, child: Text((i + 1) % 5 == 0 || i == 0 ? '${i + 1}' : '', textAlign: TextAlign.center, style: T.num(12, color: T.inkFaint, w: FontWeight.w400))),
                 ),
               ]),
             ),

@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import '../theme/tokens.dart';
+import 'ui.dart';
 
 class SignatureController extends ChangeNotifier {
   final List<List<Offset>> strokes = [];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'data/catalog.dart';
+import 'data/lang.dart';
 import 'data/store.dart';
 import 'screens/login.dart';
 import 'screens/shell.dart';
@@ -20,8 +21,8 @@ class ClinicApp extends StatelessWidget {
       title: clinicName,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      locale: const Locale('en', 'IN'),
-      supportedLocales: const [Locale('en', 'IN'), Locale('en')],
+      locale: switch (context.select<Store, Lang>((s) => s.lang)) { Lang.en => const Locale('en', 'IN'), Lang.mr => const Locale('mr'), Lang.hi => const Locale('hi') },
+      supportedLocales: const [Locale('en', 'IN'), Locale('en'), Locale('mr'), Locale('hi')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
