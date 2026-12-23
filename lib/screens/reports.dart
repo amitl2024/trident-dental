@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import '../data/catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
@@ -57,9 +58,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
       build: (c) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text('Trident Dental Clinic', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF0E4F4A))),
+        pw.Text(clinicName, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF1A5BA6))),
         pw.Text('Monthly report · $m', style: const pw.TextStyle(fontSize: 12)),
-        pw.SizedBox(height: 18),
+        pw.SizedBox(height: 16),
         pw.TableHelper.fromTextArray(
           headers: ['Branch', 'Patients', 'New', 'Visits', 'Collected', 'To collect', 'Expenses', 'Net'],
           data: [
@@ -77,15 +78,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
           headerStyle: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
           cellStyle: const pw.TextStyle(fontSize: 9.5),
-          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF3EEE6)),
+          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEDF0F3)),
         ),
-        pw.SizedBox(height: 18),
+        pw.SizedBox(height: 16),
         pw.Text('Treatments done', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.TableHelper.fromTextArray(headers: ['Treatment', 'Count'], data: [for (final e in mix.entries) [e.key, '${e.value}']], cellStyle: const pw.TextStyle(fontSize: 10)),
       ]),
     ));
-    await Printing.sharePdf(bytes: await doc.save(), filename: 'Trident-report-${DateFormat('yyyy-MM').format(month)}.pdf');
+    await Printing.sharePdf(bytes: await doc.save(), filename: 'Infernos-report-${DateFormat('yyyy-MM').format(month)}.pdf');
   }
 
   Future<void> _excel(List<_Row> rows) async {
@@ -94,7 +95,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       csv.writeln('${x.b.name},${x.patients},${x.newPatients},${x.visits},${x.collected},${x.due},${x.spent},${x.net}');
     }
     final bytes = Uint8List.fromList(utf8.encode(csv.toString()));
-    await FilePicker.saveFile(fileName: 'Trident-report-${DateFormat('yyyy-MM').format(month)}.csv', bytes: bytes);
+    await FilePicker.saveFile(fileName: 'Infernos-report-${DateFormat('yyyy-MM').format(month)}.csv', bytes: bytes);
   }
 
   @override
@@ -113,7 +114,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final daysIn = DateTime(month.year, month.month + 1, 0).day;
     final perDay = List.generate(daysIn, (i) {
       final d = DateTime(month.year, month.month, i + 1);
-      return visits.where((v) => sameDay(v.date, d)).length + s.apptsOn(d).where((a) => a.status == ApptStatus.done).length;
+      return visits.where((v) => sameDay(v.date, d)).length + s.apptsBetween(d, DateTime(d.year, d.month, d.day + 1)).where((a) => a.status == ApptStatus.done).length;
     });
     final totals = (
       rows.fold(0, (t, x) => t + x.patients),
@@ -128,7 +129,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         Btn('PDF', icon: Icons.picture_as_pdf_outlined, kind: BtnKind.ghost, onTap: () => _pdf(rows, mixSorted)),
         Btn('Excel', icon: Icons.table_view_outlined, kind: BtnKind.ghost, onTap: () => _excel(rows)),
       ]),
-      const SizedBox(height: 22),
+      const SizedBox(height: 20),
       const BranchBar(),
       const SizedBox(height: 16),
       Row(children: [
@@ -141,20 +142,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
       const SizedBox(height: 20),
       // One strip, four figures – reads like a printed summary, not tiles.
       Container(
-        decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line), boxShadow: T.lift),
+        decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line), boxShadow: T.lift),
         child: LayoutBuilder(builder: (c, cons) {
           final items = [
-            ('Patients seen', '${totals.$1}', T.ink),
-            ('New patients', '${totals.$2}', T.teal),
-            ('Collected', rupee(totals.$3), T.ink),
-            ('Net (after expenses)', rupee(totals.$4), totals.$4 >= 0 ? T.good : T.danger),
+            ('Patients seen', '${totals.$1}', T.ink, Icons.people_outline_rounded),
+            ('New patients', '${totals.$2}', T.ink, Icons.person_add_alt_1_outlined),
+            ('Collected', rupee(totals.$3), T.ink, Icons.currency_rupee_rounded),
+            ('After expenses', rupee(totals.$4), totals.$4 >= 0 ? T.good : T.danger, Icons.account_balance_wallet_outlined),
           ];
           final cols = cons.maxWidth > 760 ? 4 : 2;
           return Wrap(children: [
             for (var i = 0; i < items.length; i++)
               Container(
                 width: cons.maxWidth / cols,
-                padding: const EdgeInsets.all(22),
+                padding: EdgeInsets.all(phone ? 16 : 20),
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(color: i % cols == 0 ? Colors.transparent : T.line),
@@ -162,7 +163,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(items[i].$1, style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+                  Row(children: [
+                    Icon(items[i].$4, size: 18, color: T.inkFaint),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(items[i].$1, style: T.body(14, color: T.inkSoft))),
+                  ]),
                   const SizedBox(height: 6),
                   FittedBox(fit: BoxFit.scaleDown, child: Text(items[i].$2, style: T.display(phone ? 28 : 36, color: items[i].$3))),
                 ]),
@@ -170,10 +175,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ]);
         }),
       ),
-      const SizedBox(height: 30),
+      const SizedBox(height: 32),
       const Label('Visits each day'),
       Panel(child: _DayBars(values: perDay, month: month)),
-      const SizedBox(height: 30),
+      const SizedBox(height: 32),
       LayoutBuilder(builder: (c, cons) {
         final mixPanel = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Label('Treatments done'),
@@ -183,15 +188,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 : Column(children: [
                     for (final e in mixSorted.entries)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(children: [
-                          SizedBox(width: 120, child: Text(e.key, style: T.body(15, w: FontWeight.w700))),
+                          SizedBox(width: 120, child: Text(e.key, style: T.body(15, w: FontWeight.w600))),
                           Expanded(
                             child: LayoutBuilder(builder: (c, k) {
                               final w = k.maxWidth * e.value / mixSorted.values.first;
                               return Align(
                                 alignment: Alignment.centerLeft,
-                                child: Container(height: 14, width: w < 6 ? 6 : w, decoration: BoxDecoration(color: T.teal, borderRadius: BorderRadius.circular(7))),
+                                child: Container(height: 14, width: w < 6 ? 6 : w, decoration: BoxDecoration(color: T.brand, borderRadius: BorderRadius.circular(8))),
                               );
                             }),
                           ),
@@ -208,22 +213,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: Column(children: [
               for (final x in rows)
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(border: Border(bottom: BorderSide(color: x == rows.last ? Colors.transparent : T.line))),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Container(width: 12, height: 12, decoration: BoxDecoration(color: x.b.color, borderRadius: BorderRadius.circular(4))),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(x.b.name, style: T.body(17, w: FontWeight.w800))),
-                      Text(rupee(x.net), style: T.num(17, color: x.net >= 0 ? T.good : T.danger)),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(x.b.name, style: T.body(16, w: FontWeight.w600))),
+                      Text(rupee(x.net), style: T.num(16, color: x.net >= 0 ? T.good : T.danger)),
                     ]),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Wrap(spacing: 18, runSpacing: 6, children: [
                       _kv('Patients', '${x.patients}'),
                       _kv('New', '${x.newPatients}'),
                       _kv('In', rupee(x.collected)),
                       _kv('Out', rupee(x.spent)),
-                      if (x.due > 0) _kv('Owed', rupee(x.due), color: T.coral),
+                      if (x.due > 0) _kv('Owed', rupee(x.due), color: T.warn),
                     ]),
                   ]),
                 ),
@@ -231,16 +236,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         ]);
         if (cons.maxWidth > 900) {
-          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: mixPanel), const SizedBox(width: 18), Expanded(child: branchPanel)]);
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: mixPanel), const SizedBox(width: 16), Expanded(child: branchPanel)]);
         }
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [mixPanel, const SizedBox(height: 30), branchPanel]);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [mixPanel, const SizedBox(height: 32), branchPanel]);
       }),
     ]);
   }
 
   Widget _kv(String k, String v, {Color color = T.ink}) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Text('$k ', style: T.body(13.5, color: T.inkSoft, w: FontWeight.w600)),
-        Text(v, style: T.num(14.5, color: color)),
+        Text('$k ', style: T.body(14, color: T.inkSoft, w: FontWeight.w500)),
+        Text(v, style: T.num(15, color: color)),
       ]);
 
   Widget _arrow(IconData i, VoidCallback? f) => Press(
@@ -265,7 +270,7 @@ class _DayBars extends StatelessWidget {
             child: Tooltip(
               message: '${i + 1} ${DateFormat('MMM').format(month)} · ${values[i]} visits',
               child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                if (values[i] == maxV && maxV > 0) Text('${values[i]}', style: T.num(11.5, color: T.teal)),
+                if (values[i] == maxV && maxV > 0) Text('${values[i]}', style: T.num(12, color: T.brand)),
                 const SizedBox(height: 4),
                 AnimatedContainer(
                   duration: Duration(milliseconds: 300 + i * 12),
@@ -273,12 +278,15 @@ class _DayBars extends StatelessWidget {
                   height: values[i] == 0 ? 3 : 140 * values[i] / maxV,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
-                    color: values[i] == maxV ? T.teal : (sameDay(DateTime(month.year, month.month, i + 1), today) ? T.inkSoft : T.tealSoft),
-                    borderRadius: BorderRadius.circular(5),
+                    color: values[i] == maxV ? T.brand : (sameDay(DateTime(month.year, month.month, i + 1), today) ? T.inkSoft : const Color(0xFFC5D4E5)),
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text((i + 1) % 5 == 0 || i == 0 ? '${i + 1}' : '', style: T.body(11, color: T.inkFaint, w: FontWeight.w700)),
+                SizedBox(
+                  height: 16,
+                  child: OverflowBox(maxWidth: 32, child: Text((i + 1) % 5 == 0 || i == 0 ? '${i + 1}' : '', textAlign: TextAlign.center, softWrap: false, style: T.num(12, color: T.inkFaint, w: FontWeight.w400))),
+                ),
               ]),
             ),
           ),

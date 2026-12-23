@@ -59,7 +59,7 @@ class _PressState extends State<Press> {
   }
 }
 
-enum BtnKind { coral, teal, soft, ghost, danger }
+enum BtnKind { coral, teal, soft, ghost, danger, peach, clear }
 
 class Btn extends StatelessWidget {
   final String label;
@@ -73,13 +73,15 @@ class Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (kind) {
-      BtnKind.coral => (T.teal, Colors.white, T.teal),
-      BtnKind.teal => (T.teal, Colors.white, T.teal),
-      BtnKind.soft => (T.tealSoft, T.teal, T.tealSoft),
+      BtnKind.coral => (T.brand, Colors.white, T.brand),
+      BtnKind.teal => (T.brand, Colors.white, T.brand),
+      BtnKind.soft => (T.brandSoft, T.brand, T.brandSoft),
+      BtnKind.peach => (T.peach, T.ink, T.peach),
+      BtnKind.clear => (const Color(0x24FFFFFF), Colors.white, const Color(0x66FFFFFF)),
       BtnKind.ghost => (T.surface, T.ink, T.line),
       BtnKind.danger => (T.dangerSoft, T.danger, T.dangerSoft),
     };
-    final h = big ? 52.0 : 46.0;
+    final h = big ? 52.0 : 44.0;
     final row = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -87,7 +89,7 @@ class Btn extends StatelessWidget {
         if (icon != null) ...[Icon(icon, color: fg, size: 18), const SizedBox(width: 8)],
         Flexible(
           child: Text(label,
-              overflow: TextOverflow.ellipsis, style: T.body(big ? 15.5 : 14.5, color: fg, w: FontWeight.w700)),
+              overflow: TextOverflow.ellipsis, style: T.body(big ? 15.5 : 14.5, color: fg, w: FontWeight.w600)),
         ),
       ],
     );
@@ -95,12 +97,11 @@ class Btn extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: h,
-        padding: EdgeInsets.symmetric(horizontal: big ? 20 : 16),
+        padding: EdgeInsets.symmetric(horizontal: big ? 12 : 16),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: border),
-          boxShadow: bg == T.teal ? const [BoxShadow(color: Color(0x29005F59), blurRadius: 12, offset: Offset(0, 4))] : null,
         ),
         child: row,
       ),
@@ -113,8 +114,7 @@ class IconAction extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final Color color;
-  const IconAction(this.icon, this.label, {super.key, this.onTap, this.color = T.teal});
+  const IconAction(this.icon, this.label, {super.key, this.onTap});
   @override
   Widget build(BuildContext context) => Press(
         onTap: onTap,
@@ -122,13 +122,13 @@ class IconAction extends StatelessWidget {
           width: 76,
           child: Column(children: [
             Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(color: T.tealSoft, borderRadius: BorderRadius.circular(14)),
-              child: Icon(icon, color: T.teal, size: 22),
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line)),
+              child: Icon(icon, size: 24, color: T.brand),
             ),
             const SizedBox(height: 6),
-            Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(12.5, color: T.inkSoft, w: FontWeight.w600)),
+            Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkSoft, w: FontWeight.w500)),
           ]),
         ),
       );
@@ -146,7 +146,7 @@ class Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: T.line.withValues(alpha: 0.7)),
         boxShadow: color == T.surface ? T.lift : null,
       ),
@@ -163,22 +163,23 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final bool big;
-  const Pill(this.label, {super.key, this.on = false, this.onTap, this.icon, this.color = T.teal, this.big = false});
+  final Widget? leading;
+  const Pill(this.label, {super.key, this.on = false, this.onTap, this.icon, this.leading, this.color = T.brand, this.big = false});
   @override
   Widget build(BuildContext context) => Press(
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: big ? 44 : 38,
-          padding: EdgeInsets.symmetric(horizontal: big ? 16 : 14),
+          height: big ? 44 : 40,
+          padding: EdgeInsets.symmetric(horizontal: big ? 16 : 12),
           decoration: BoxDecoration(
-            color: on ? T.teal : T.surface,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? T.teal : T.line),
+            color: on ? T.brand : T.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: on ? T.brand : T.line),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null || on) ...[Icon(on ? Icons.check_rounded : icon, size: 16, color: on ? Colors.white : T.inkFaint), const SizedBox(width: 6)],
-            Text(label, style: T.body(big ? 14.5 : 13.5, color: on ? Colors.white : T.ink, w: on ? FontWeight.w700 : FontWeight.w500)),
+            if (leading != null && !on) ...[leading!, const SizedBox(width: 8)] else if (icon != null || on) ...[Icon(on ? Icons.check_rounded : icon, size: 16, color: on ? Colors.white : T.inkFaint), const SizedBox(width: 6)],
+            Text(label, style: T.body(big ? 14.5 : 13.5, color: on ? Colors.white : T.ink, w: on ? FontWeight.w600 : FontWeight.w500)),
           ]),
         ),
       );
@@ -190,13 +191,15 @@ class Avatar extends StatelessWidget {
   final double size;
   const Avatar(this.p, {super.key, required this.color, this.size = 46});
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: T.tealSoft, shape: BoxShape.circle),
-        child: Text(p.initials, style: T.display(size * 0.36, color: T.teal)),
-      );
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: T.brandSoft, shape: BoxShape.circle),
+      child: Text(p.initials, style: T.body(size * 0.34, color: T.brand, w: FontWeight.w500)),
+    );
+  }
 }
 
 class BranchTag extends StatelessWidget {
@@ -204,7 +207,7 @@ class BranchTag extends StatelessWidget {
   const BranchTag(this.b, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: T.sunk2, borderRadius: BorderRadius.circular(6)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 6, height: 6, decoration: BoxDecoration(color: b.color, shape: BoxShape.circle)),
@@ -219,12 +222,12 @@ class AlertTag extends StatelessWidget {
   const AlertTag(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: T.dangerSoft, borderRadius: BorderRadius.circular(999)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(color: T.dangerSoft, borderRadius: BorderRadius.circular(6)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.warning_amber_rounded, size: 13, color: T.danger),
           const SizedBox(width: 4),
-          Text(text, style: T.body(12, color: T.danger, w: FontWeight.w600)),
+          Text(text, style: T.body(12, color: T.danger, w: FontWeight.w500)),
         ]),
       );
 }
@@ -237,7 +240,7 @@ class Label extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(children: [
-          Expanded(child: Text(text, style: T.body(15, w: FontWeight.w700))),
+          Expanded(child: Text(text, style: T.body(15, w: FontWeight.w600))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -279,8 +282,8 @@ class Empty extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(color: T.tealSoft, shape: BoxShape.circle),
-            child: Icon(icon, color: T.teal, size: 28),
+            decoration: const BoxDecoration(color: T.brandSoft, shape: BoxShape.circle),
+            child: Icon(icon, color: T.brand, size: 28),
           ),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center, style: T.body(15, color: T.inkSoft)),
@@ -297,7 +300,7 @@ class PageBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = isPhone(context);
     return ListView(
-      padding: EdgeInsets.fromLTRB(phone ? 18 : 36, phone ? 18 : 34, phone ? 18 : 36, phone ? 120 : 48),
+      padding: EdgeInsets.fromLTRB(phone ? 16 : 36, phone ? 16 : 32, phone ? 16 : 36, phone ? 120 : 48),
       children: [
         Center(
           child: ConstrainedBox(
@@ -315,7 +318,7 @@ Future<R?> showPanel<R>(BuildContext context, {required String title, required W
   final phone = isPhone(context);
   Widget frame(BuildContext c) => Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 12, 8),
+          padding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
           child: Row(children: [
             Expanded(child: Text(title, style: T.display(22))),
             IconButton(
@@ -337,8 +340,8 @@ Future<R?> showPanel<R>(BuildContext context, {required String title, required W
       builder: (c) => SizedBox(
         height: MediaQuery.sizeOf(c).height * 0.94,
         child: Column(children: [
-          const SizedBox(height: 10),
-          Container(width: 44, height: 5, decoration: BoxDecoration(color: T.line, borderRadius: BorderRadius.circular(9))),
+          const SizedBox(height: 8),
+          Container(width: 44, height: 5, decoration: BoxDecoration(color: T.line, borderRadius: BorderRadius.circular(8))),
           Expanded(child: frame(c)),
         ]),
       ),
@@ -353,7 +356,7 @@ Future<R?> showPanel<R>(BuildContext context, {required String title, required W
     pageBuilder: (c, a1, a2) => Align(
       alignment: Alignment.centerRight,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Material(
           color: T.bg,
           borderRadius: BorderRadius.circular(20),
@@ -371,7 +374,7 @@ Future<R?> showPanel<R>(BuildContext context, {required String title, required W
 
 void toast(BuildContext c, String msg, {IconData icon = Icons.check_circle_rounded}) {
   ScaffoldMessenger.of(c).showSnackBar(SnackBar(
-    content: Row(children: [Icon(icon, color: T.tealSoft), const SizedBox(width: 12), Expanded(child: Text(msg))]),
+    content: Row(children: [Icon(icon, color: T.brandSoft), const SizedBox(width: 12), Expanded(child: Text(msg))]),
     duration: const Duration(seconds: 2),
   ));
 }
@@ -390,7 +393,7 @@ class Field extends StatelessWidget {
       {super.key, this.ctrl, this.hint, this.type, this.icon, this.lines = 1, this.onChanged, this.formatters, this.autofocus = false});
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: T.body(13.5, color: T.inkSoft, w: FontWeight.w600)),
+        Text(label, style: T.body(14, color: T.inkSoft, w: FontWeight.w500)),
         const SizedBox(height: 8),
         TextField(
           controller: ctrl,
@@ -399,7 +402,7 @@ class Field extends StatelessWidget {
           onChanged: onChanged,
           autofocus: autofocus,
           inputFormatters: formatters,
-          style: T.body(16.5, w: FontWeight.w500),
+          style: T.body(16, w: FontWeight.w500),
           decoration: InputDecoration(hintText: hint, prefixIcon: icon == null ? null : Icon(icon, color: T.inkFaint, size: 20)),
         ),
       ]);
@@ -443,9 +446,9 @@ class TokenChip extends StatelessWidget {
   const TokenChip(this.n, {super.key, this.big = false});
   @override
   Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 5 : 3),
-        decoration: BoxDecoration(color: T.tealSoft, borderRadius: BorderRadius.circular(8)),
-        child: Text('#$n', style: T.num(big ? 14 : 12.5, color: T.teal, w: FontWeight.w700)),
+        padding: EdgeInsets.symmetric(horizontal: big ? 8 : 8, vertical: big ? 4 : 4),
+        decoration: BoxDecoration(color: T.brandSoft, borderRadius: BorderRadius.circular(8)),
+        child: Text('#$n', style: T.num(big ? 14 : 12.5, color: T.brand, w: FontWeight.w600)),
       );
 }
 
@@ -458,7 +461,7 @@ class Segmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: T.sunk2, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
@@ -477,7 +480,7 @@ class Segmented extends StatelessWidget {
                   child: Text(labels[i],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: T.body(13.5, color: i == index ? T.ink : T.inkSoft, w: i == index ? FontWeight.w700 : FontWeight.w500)),
+                      style: T.body(14, color: i == index ? T.ink : T.inkSoft, w: i == index ? FontWeight.w600 : FontWeight.w500)),
                 ),
               ),
             ),

@@ -73,7 +73,7 @@ class _PatientProfileState extends State<PatientProfile> {
                   const SizedBox(height: 24),
                   if (phone) ...[
                     Segmented(labels: [for (final t in tabs) t.$1], index: tab, onTap: (i) => setState(() => tab = i)),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     actions,
                   ] else ...[
                     Wrap(
@@ -116,10 +116,16 @@ class _Header extends StatelessWidget {
     final g = switch (p.gender) { Gender.male => 'Male', Gender.female => 'Female', Gender.other => 'Other' };
     final phone = isPhone(context);
 
-    Widget col(String k, Widget v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k, style: T.body(12.5, color: T.inkFaint)),
-          const SizedBox(height: 4),
-          v,
+    Widget col(IconData icon, String k, Widget v) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, size: 20, color: T.inkFaint),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(k, style: T.body(13, color: T.inkFaint)),
+              const SizedBox(height: 2),
+              v,
+            ]),
+          ),
         ]);
 
     final who = Row(children: [
@@ -139,7 +145,7 @@ class _Header extends StatelessWidget {
     ]);
 
     final cells = <Widget>[
-      col('Mobile', Row(mainAxisSize: MainAxisSize.min, children: [
+      col(Icons.phone_outlined, 'Mobile', Row(mainAxisSize: MainAxisSize.min, children: [
         Text(p.phone, style: T.num(15)),
         const SizedBox(width: 8),
         _RoundIcon(Icons.call_outlined, () => WhatsApp.call(p.phone), 'Call'),
@@ -147,17 +153,19 @@ class _Header extends StatelessWidget {
         _RoundIcon(Icons.chat_outlined, () => WhatsApp.open(p.phone, 'Namaskar ${p.name.split(' ').first}, '), 'WhatsApp'),
       ])),
       col(
+        Icons.favorite_border_rounded,
         'Health',
         p.alerts.isEmpty
             ? Text('Nothing told', style: T.body(15, color: T.inkSoft))
             : Wrap(spacing: 6, runSpacing: 6, children: [for (final a in p.alerts) AlertTag(a)]),
       ),
-      col('Visits', Text('${visits.length}  ·  since ${DateFormat('MMM yyyy').format(p.createdAt)}', style: T.body(15))),
+      col(Icons.history_rounded, 'Visits', Text('${visits.length}  ·  since ${DateFormat('MMM yyyy').format(p.createdAt)}', style: T.body(15))),
       col(
+        Icons.event_outlined,
         'Next visit',
         Row(mainAxisSize: MainAxisSize.min, children: [
           Text(next == null ? 'Not booked' : DateFormat('EEE d MMM, h:mm a').format(next.start),
-              style: T.body(15, color: next == null ? T.inkFaint : T.ink, w: next == null ? FontWeight.w400 : FontWeight.w600)),
+              style: T.body(15, color: next == null ? T.inkFaint : T.ink, w: next == null ? FontWeight.w400 : FontWeight.w500)),
           if (next != null && next.reminder == Reminder.scheduled) ...[
             const SizedBox(width: 6),
             const Tooltip(message: 'WhatsApp reminder set', child: Icon(Icons.notifications_none_rounded, size: 16, color: T.inkFaint)),
@@ -168,23 +176,15 @@ class _Header extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line)),
+      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line)),
       child: LayoutBuilder(builder: (c, cons) {
-        if (cons.maxWidth < 860) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            who,
-            const SizedBox(height: 16),
-            Container(height: 1, color: T.line),
-            const SizedBox(height: 16),
-            Wrap(spacing: 24, runSpacing: 16, children: [for (final x in cells) SizedBox(width: phone ? cons.maxWidth : (cons.maxWidth - 24) / 2, child: x)]),
-          ]);
-        }
-        return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          SizedBox(width: 330, child: who),
-          for (final x in cells) ...[
-            Container(width: 1, height: 44, color: T.line, margin: const EdgeInsets.symmetric(horizontal: 20)),
-            Expanded(child: x),
-          ],
+        final cols = phone ? 1 : (cons.maxWidth >= 1000 ? 4 : 2);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          who,
+          const SizedBox(height: 16),
+          Container(height: 1, color: T.line),
+          const SizedBox(height: 16),
+          Wrap(spacing: 24, runSpacing: 16, children: [for (final x in cells) SizedBox(width: (cons.maxWidth - 24 * (cols - 1)) / cols, child: x)]),
         ]);
       }),
     );
@@ -234,7 +234,7 @@ class _Tabs extends StatelessWidget {
                   child: Row(children: [
                     Icon(tabs[i].$2, size: 18, color: i == index ? T.ink : T.inkFaint),
                     const SizedBox(width: 8),
-                    Text(tabs[i].$1, style: T.body(14.5, color: i == index ? T.ink : T.inkSoft, w: i == index ? FontWeight.w600 : FontWeight.w400)),
+                    Text(tabs[i].$1, style: T.body(15, color: i == index ? T.ink : T.inkSoft, w: i == index ? FontWeight.w500 : FontWeight.w400)),
                   ]),
                 ),
               ),
@@ -274,7 +274,7 @@ class _VisitEntry extends StatelessWidget {
           child: Column(children: [
             Text(DateFormat('d').format(v.date), style: T.display(phone ? 26 : 30)),
             Text(DateFormat('MMM').format(v.date), style: T.body(12, color: T.inkFaint)),
-            Text(DateFormat('yyyy').format(v.date), style: T.body(11.5, color: T.inkFaint, w: FontWeight.w600)),
+            Text(DateFormat('yyyy').format(v.date), style: T.body(12, color: T.inkFaint, w: FontWeight.w500)),
             const SizedBox(height: 8),
             if (!last) Expanded(child: Container(width: 2, color: T.line)),
           ]),
@@ -282,48 +282,48 @@ class _VisitEntry extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 18),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Panel(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   for (final t in v.treatments)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                      decoration: BoxDecoration(color: T.tealSoft, borderRadius: BorderRadius.circular(6)),
-                      child: Text(t, style: T.body(13.5, color: T.teal, w: FontWeight.w800)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(color: T.brandSoft, borderRadius: BorderRadius.circular(6)),
+                      child: Text(t, style: T.body(14, color: T.brand, w: FontWeight.w600)),
                     ),
                   if (v.teeth.isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(6)),
-                      child: Text('Tooth ${v.teeth.join(', ')}', style: T.body(13.5, color: T.inkSoft, w: FontWeight.w700)),
+                      child: Text('Tooth ${v.teeth.join(', ')}', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
                     ),
-                  Text(timeOf(v.date), style: T.body(13, color: T.inkFaint, w: FontWeight.w600)),
+                  Text(timeOf(v.date), style: T.body(13, color: T.inkFaint, w: FontWeight.w500)),
                 ]),
                 if (v.note.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text(v.note, style: T.body(16, w: FontWeight.w500, height: 1.5)),
+                  Text(v.note, style: T.multi(T.body(16, height: 1.5))),
                 ],
                 if (v.xrays.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [for (final x in v.xrays) XrayThumb(x.bytes, size: 84, label: x.label)]),
                 ],
                 if (v.rx.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: T.bg, borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: T.bg, borderRadius: BorderRadius.circular(10)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text('Rx', style: T.display(20, color: T.teal)),
+                        Text('Rx', style: T.display(20, color: T.brand)),
                         const Spacer(),
                         Press(
                           onTap: () => Printer.prescription(p, v, s.branch(v.branchId)),
                           child: Row(children: [
-                            const Icon(Icons.print_outlined, size: 18, color: T.teal),
+                            const Icon(Icons.print_outlined, size: 18, color: T.brand),
                             const SizedBox(width: 6),
-                            Text('Print', style: T.body(14, color: T.teal, w: FontWeight.w800)),
+                            Text('Print', style: T.body(14, color: T.brand, w: FontWeight.w600)),
                           ]),
                         ),
                       ]),
@@ -332,13 +332,13 @@ class _VisitEntry extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(children: [
-                            Expanded(child: Text(r.medicine, style: T.body(15, w: FontWeight.w700))),
-                            Text('${r.dose}  ·  ${r.when}  ·  ${r.days}d', style: T.body(13.5, color: T.inkSoft, w: FontWeight.w600)),
+                            Expanded(child: Text(r.medicine, style: T.body(15, w: FontWeight.w600))),
+                            Text('${r.dose}  ·  ${r.when}  ·  ${r.days}d', style: T.body(14, color: T.inkSoft, w: FontWeight.w500)),
                           ]),
                         ),
                       if (v.advice.isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        Text(v.advice, style: T.body(13.5, color: T.inkSoft)),
+                        Text(v.advice, style: T.body(14, color: T.inkSoft)),
                       ],
                     ]),
                   ),
@@ -382,7 +382,7 @@ class _Xrays extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               XrayThumb(x.bytes, size: 150, label: x.label),
               const SizedBox(height: 6),
-              Text(dateOf(x.addedAt), style: T.body(13, color: T.inkSoft, w: FontWeight.w600)),
+              Text(dateOf(x.addedAt), style: T.body(13, color: T.inkSoft, w: FontWeight.w500)),
             ]),
         ]),
     ]);
@@ -413,7 +413,7 @@ class _Papers extends StatelessWidget {
               Row(children: [
                 const Icon(Icons.verified_rounded, color: T.good, size: 20),
                 const SizedBox(width: 6),
-                Text('Consent signed', style: T.body(16, w: FontWeight.w800)),
+                Text('Consent signed', style: T.body(16, w: FontWeight.w600)),
               ]),
               const SizedBox(height: 4),
               Text(p.consentAt == null ? '' : dateOf(p.consentAt!), style: T.body(14, color: T.inkSoft)),
@@ -421,16 +421,16 @@ class _Papers extends StatelessWidget {
           ),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
       for (final d in p.docs)
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Panel(
             padding: const EdgeInsets.all(12),
             onTap: d.isImage && d.bytes != null ? () => viewImage(context, d.bytes!, label: d.kind) : null,
             child: Row(children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 child: SizedBox(
                   width: 56,
                   height: 56,
@@ -439,11 +439,11 @@ class _Papers extends StatelessWidget {
                       : Container(color: T.sunk, child: const Icon(Icons.picture_as_pdf_outlined, color: T.inkSoft)),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(d.kind, style: T.body(16, w: FontWeight.w800)),
-                  Text('${d.name}  ·  ${shortDate(d.addedAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13.5, color: T.inkSoft)),
+                  Text(d.kind, style: T.body(16, w: FontWeight.w600)),
+                  Text('${d.name}  ·  ${shortDate(d.addedAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(14, color: T.inkSoft)),
                 ]),
               ),
             ]),
@@ -476,17 +476,17 @@ class _Bills extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (due > 0)
         Container(
-          margin: const EdgeInsets.only(bottom: 14),
+          margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: T.coralSoft, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: T.warnSoft, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
-            const Icon(Icons.account_balance_wallet_outlined, color: T.coral),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Still to pay', style: T.body(16, color: T.coral, w: FontWeight.w800))),
-            Text(rupee(due), style: T.num(20, color: T.coral)),
+            const Icon(Icons.account_balance_wallet_outlined, color: T.warn),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Still to pay', style: T.body(16, color: T.warn, w: FontWeight.w600))),
+            Text(rupee(due), style: T.num(18, color: T.warn)),
           ]),
         ),
-      for (final b in bills) Padding(padding: const EdgeInsets.only(bottom: 10), child: BillTile(b: b, showPatient: false)),
+      for (final b in bills) Padding(padding: const EdgeInsets.only(bottom: 8), child: BillTile(b: b, showPatient: false)),
     ]);
   }
 }

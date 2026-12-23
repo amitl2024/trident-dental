@@ -1,38 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Trident design tokens.
-/// Direction: calm, exact, reassuring — a clinical treatment room.
-/// Neutral graphite surfaces, one teal accent, rust only for "needs attention".
+/// Design tokens: white enamel and steel greys, one surgical-drape blue, peach for the main action on it.
 class T {
-  // Direction A "Clinical Calm" (Stitch design system)
-  static const bg = Color(0xFFF6FAFA); // surface
-  static const surface = Color(0xFFFFFFFF); // surface-container-lowest
-  static const sunk = Color(0xFFECF5F4); // surface-container-low
-  static const sunk2 = Color(0xFFE2F0EE); // surface-container
-  static const line = Color(0xFFD5E4E2); // outline-variant
+  static const bg = Color(0xFFF5F7F9);
+  static const surface = Color(0xFFFFFFFF);
+  static const sunk = Color(0xFFEDF0F3);
+  static const sunk2 = Color(0xFFE5E9ED);
+  static const line = Color(0xFFDEE3E8);
 
-  // Text roles (deep navy ink)
-  static const ink = Color(0xFF12324D);
-  static const inkSoft = Color(0xFF3F5A70);
-  static const inkFaint = Color(0xFF6E8295);
+  // Text roles
+  static const ink = Color(0xFF18222D);
+  static const inkSoft = Color(0xFF4A5663);
+  static const inkFaint = Color(0xFF5F6B78);
 
-  // Primary: mint-teal
-  static const teal = Color(0xFF005F59);
-  static const tealDeep = Color(0xFF12324D);
-  static const tealSoft = Color(0xFFD5F0EC);
-
-  // Money to collect / waiting
-  static const coral = Color(0xFF8C5300);
-  static const coralSoft = Color(0xFFFFF4E0);
+  // The one accent
+  static const brand = Color(0xFF1A5BA6);
+  static const brandSoft = Color(0xFFE5EEF8);
+  static const peach = Color(0xFFFFCFA8);
 
   // Semantic
-  static const good = Color(0xFF0D5E3A);
-  static const goodSoft = Color(0xFFE3F5EC);
-  static const warn = Color(0xFF8C5300);
-  static const warnSoft = Color(0xFFFFF4E0);
-  static const danger = Color(0xFFA62628);
-  static const dangerSoft = Color(0xFFFDECEC);
+  static const good = Color(0xFF14694A);
+  static const goodSoft = Color(0xFFE1F1EA);
+  static const warn = Color(0xFF9A4A0F);
+  static const warnSoft = Color(0xFFFCEBDD);
+  static const danger = Color(0xFFB3261E);
+  static const dangerSoft = Color(0xFFFBE9E7);
 
   // Breakpoints
   static const phone = 640.0;
@@ -53,40 +46,25 @@ class T {
                         : size >= 20
                             ? 18.0
                             : size;
-    return GoogleFonts.getFont(
-      'Red Hat Display',
-      fontSize: s,
-      color: color,
-      fontWeight: w.value < 600 ? FontWeight.w600 : FontWeight.w700,
-      height: 1.2,
-      letterSpacing: s >= 26 ? -0.015 * s : 0,
-    );
+    return GoogleFonts.ibmPlexSans(fontSize: s, color: color, fontWeight: s >= 24 ? FontWeight.w500 : FontWeight.w600, height: 1.2, letterSpacing: s >= 24 ? -0.01 * s : 0);
   }
 
-  /// Body: Commissioner.
+  /// IBM Plex Sans everywhere: 12, 13, 14, 15, 16, 18. Weight 600 is for names and buttons.
   static TextStyle body(double size, {Color color = ink, FontWeight w = FontWeight.w400, double height = 1.4}) =>
-      GoogleFonts.getFont(
-        'Commissioner',
-        fontSize: size,
-        color: color,
-        fontWeight: w.value > 700 ? FontWeight.w700 : w,
-        height: height,
-      );
+      GoogleFonts.ibmPlexSans(fontSize: size, color: color, fontWeight: w, height: height, letterSpacing: 0);
 
-  /// Figures: tokens, times, amounts.
-  static TextStyle num(double size, {Color color = ink, FontWeight w = FontWeight.w600}) => GoogleFonts.getFont(
-        'Red Hat Mono',
-        fontSize: size * 0.96,
-        color: color,
-        fontWeight: w.value > 700 ? FontWeight.w700 : w,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
+  /// For text that may be Marathi or Hindi: the same family, drawn for Devanagari.
+  static TextStyle multi(TextStyle s) => s.copyWith(fontFamilyFallback: [GoogleFonts.ibmPlexSansDevanagari(fontWeight: s.fontWeight).fontFamily!]);
+
+  /// Figures: tokens, times, amounts. Digits line up in columns.
+  static TextStyle num(double size, {Color color = ink, FontWeight w = FontWeight.w600}) =>
+      body(size, color: color, w: w).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   static List<BoxShadow> lift = const [
-    BoxShadow(color: Color(0x0D12324D), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0D18222D), blurRadius: 2, offset: Offset(0, 1)),
   ];
   static List<BoxShadow> float = const [
-    BoxShadow(color: Color(0x1A12324D), blurRadius: 32, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x1A18222D), blurRadius: 24, offset: Offset(0, 8)),
   ];
 
   static const ease = Cubic(0.22, 1, 0.36, 1);
@@ -96,23 +74,23 @@ ThemeData buildTheme() {
   final base = ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: T.bg,
-    colorScheme: ColorScheme.fromSeed(seedColor: T.teal, surface: T.surface, primary: T.teal, secondary: T.teal),
+    colorScheme: ColorScheme.fromSeed(seedColor: T.brand, surface: T.surface, primary: T.brand, secondary: T.brand),
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
   );
-  OutlineInputBorder b(Color c, double w) => OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c, width: w));
+  OutlineInputBorder b(Color c, double w) => OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: c, width: w));
   return base.copyWith(
-    textTheme: GoogleFonts.getTextTheme('Commissioner', base.textTheme).apply(bodyColor: T.ink, displayColor: T.ink),
+    textTheme: GoogleFonts.ibmPlexSansTextTheme(base.textTheme).apply(bodyColor: T.ink, displayColor: T.ink),
     dividerColor: T.line,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: T.sunk,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       hintStyle: T.body(15, color: T.inkFaint),
       labelStyle: T.body(14, color: T.inkSoft),
       border: b(T.sunk, 1),
       enabledBorder: b(T.sunk, 1),
-      focusedBorder: b(T.teal, 1.5),
+      focusedBorder: b(T.brand, 1.5),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -122,7 +100,7 @@ ThemeData buildTheme() {
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(6)),
-      textStyle: T.body(12.5, color: Colors.white),
+      textStyle: T.body(13, color: Colors.white),
     ),
     switchTheme: SwitchThemeData(
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),

@@ -2,12 +2,13 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../data/catalog.dart';
 import '../data/models.dart';
 
-const _teal = PdfColor.fromInt(0xFF0E4F4A);
-const _coral = PdfColor.fromInt(0xFFE2583A);
-const _soft = PdfColor.fromInt(0xFF5D6662);
-const _line = PdfColor.fromInt(0xFFE2DACD);
+const _teal = PdfColor.fromInt(0xFF1A5BA6);
+const _coral = PdfColor.fromInt(0xFFB4500B);
+const _soft = PdfColor.fromInt(0xFF4A5663);
+const _line = PdfColor.fromInt(0xFFDEE3E8);
 
 String _d(DateTime d) => DateFormat('d MMM yyyy').format(d);
 String _g(Gender g) => switch (g) { Gender.male => 'M', Gender.female => 'F', Gender.other => 'O' };
@@ -16,7 +17,7 @@ pw.Widget _letterhead(Branch b) => pw.Column(crossAxisAlignment: pw.CrossAxisAli
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
         pw.Expanded(
           child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.Text('Trident Dental Clinic', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _teal)),
+            pw.Text(clinicName, style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: _teal)),
             pw.SizedBox(height: 3),
             pw.Text('Dr. Patil, BDS, MDS  ·  Reg. No. A-00000', style: const pw.TextStyle(fontSize: 10, color: _soft)),
           ]),
@@ -97,7 +98,7 @@ class Printer {
           pw.SizedBox(height: 12),
           pw.Container(
             padding: const pw.EdgeInsets.all(8),
-            decoration: pw.BoxDecoration(color: const PdfColor.fromInt(0xFFD7ECE5), borderRadius: pw.BorderRadius.circular(6)),
+            decoration: pw.BoxDecoration(color: const PdfColor.fromInt(0xFFE5EEF8), borderRadius: pw.BorderRadius.circular(6)),
             child: pw.Text('Next visit: ${DateFormat('EEEE, d MMM yyyy · h:mm a').format(nextVisit)}',
                 style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: _teal)),
           ),
@@ -124,7 +125,7 @@ class Printer {
       header: (c) => c.pageNumber == 1 ? _letterhead(b) : pw.SizedBox(),
       build: (c) => [
         pw.SizedBox(height: 14),
-        pw.Text('CASE PAPER', style: pw.TextStyle(fontSize: 11, letterSpacing: 2, color: _coral, fontWeight: pw.FontWeight.bold)),
+        pw.Text('Case paper', style: pw.TextStyle(fontSize: 12, color: _coral, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 8),
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           pw.Expanded(
@@ -156,7 +157,7 @@ class Printer {
         pw.TableHelper.fromTextArray(
           border: pw.TableBorder.all(color: _line, width: 0.6),
           headerStyle: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
-          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF3EEE6)),
+          headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFEDF0F3)),
           cellStyle: const pw.TextStyle(fontSize: 9.5),
           cellAlignment: pw.Alignment.topLeft,
           cellPadding: const pw.EdgeInsets.all(5),

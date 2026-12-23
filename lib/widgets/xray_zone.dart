@@ -66,11 +66,11 @@ class _XrayDropState extends State<XrayDrop> {
         onTap: () => focus.requestFocus(),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: EdgeInsets.all(widget.compact ? 16 : 22),
+          padding: EdgeInsets.all(widget.compact ? 16 : 20),
           decoration: BoxDecoration(
-            color: focused ? T.tealSoft.withValues(alpha: 0.55) : T.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: focused ? T.teal : T.line, width: focused ? 2 : 1.4),
+            color: focused ? T.brandSoft.withValues(alpha: 0.55) : T.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: focused ? T.brand : T.line, width: focused ? 2 : 1.4),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -80,21 +80,21 @@ class _XrayDropState extends State<XrayDrop> {
                 decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.radio_button_unchecked, color: Colors.white70),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(focused ? 'Ready — press Ctrl + V' : 'Add X-ray photo', style: T.body(16, w: FontWeight.w800)),
+                  Text(focused ? 'Press Ctrl + V to paste' : 'Add X-ray photo', style: T.body(16, w: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(touch ? 'Paste a copied picture or choose a photo' : 'Copy in your X-ray software, click here, press Ctrl + V',
-                      style: T.body(13.5, color: T.inkSoft)),
+                      style: T.body(14, color: T.inkSoft)),
                 ]),
               ),
             ]),
             if (msg != null) ...[
-              const SizedBox(height: 10),
-              Text(msg!, style: T.body(13.5, color: T.danger, w: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text(msg!, style: T.body(14, color: T.danger, w: FontWeight.w500)),
             ],
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
               Btn('Paste', icon: Icons.content_paste_rounded, kind: BtnKind.teal, onTap: _paste),
               Btn(touch ? 'Photo / file' : 'Choose file', icon: Icons.image_outlined, kind: BtnKind.ghost, onTap: _file),
@@ -119,7 +119,7 @@ class XrayThumb extends StatelessWidget {
           Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: T.ink, borderRadius: BorderRadius.circular(10)),
             clipBehavior: Clip.antiAlias,
             child: Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true),
           ),
@@ -162,7 +162,7 @@ void viewImage(BuildContext context, Uint8List bytes, {String? label}) {
         ),
       ),
       if (label != null)
-        Positioned(left: 24, top: 30, child: Text(label, style: T.body(16, color: Colors.white, w: FontWeight.w700))),
+        Positioned(left: 24, top: 30, child: Text(label, style: T.body(16, color: Colors.white, w: FontWeight.w600))),
       Positioned(
         bottom: 24,
         left: 0,

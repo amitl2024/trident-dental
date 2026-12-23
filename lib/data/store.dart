@@ -14,9 +14,9 @@ bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month &
 /// cloud backend (Supabase) will implement later, so screens won't change.
 class Store extends ChangeNotifier {
   final branches = const <Branch>[
-    Branch('sangli', 'Sangli', 'Vishrambag', Color(0xFF4E9384)),
-    Branch('miraj', 'Miraj', 'Market Yard', Color(0xFFC29550)),
-    Branch('kupwad', 'Kupwad', 'MIDC Road', Color(0xFF8577AE)),
+    Branch('sangli', 'Sangli', 'Vishrambag', Color(0xFF1A5BA6)),
+    Branch('miraj', 'Miraj', 'Market Yard', Color(0xFF0E8796)),
+    Branch('kupwad', 'Kupwad', 'MIDC Road', Color(0xFFC4691C)),
   ];
 
   late final users = <User>[
@@ -27,7 +27,8 @@ class Store extends ChangeNotifier {
   ];
 
   User? me;
-  String? branchFilter; // doctor only. null = all branches
+  String? atBranch; // the branch the doctor is sitting in today
+  String? branchFilter; // Money and Reports only. null = all branches
 
   final patients = <Patient>[];
   final visits = <Visit>[];
@@ -42,12 +43,18 @@ class Store extends ChangeNotifier {
   // ───── session
   void login(User u) {
     me = u;
+    atBranch = null;
     branchFilter = null;
     notifyListeners();
   }
 
   void logout() {
     me = null;
+    notifyListeners();
+  }
+
+  void setAtBranch(String id) {
+    atBranch = id;
     notifyListeners();
   }
 
@@ -58,9 +65,10 @@ class Store extends ChangeNotifier {
 
   Branch branch(String id) => branches.firstWhere((b) => b.id == id);
 
-  /// The branch new records belong to.
-  String get workingBranch => me?.branchId ?? branchFilter ?? branches.first.id;
+  /// The branch this person is working in. Patients, visits and new records belong to it.
+  String get workingBranch => me?.branchId ?? atBranch ?? branches.first.id;
 
+  /// Money and Reports: the doctor can look across branches.
   bool _visible(String branchId) {
     if (me == null) return false;
     if (!me!.isDoctor) return branchId == me!.branchId;
@@ -69,7 +77,7 @@ class Store extends ChangeNotifier {
 
   // ───── patients
   List<Patient> get myPatients =>
-      patients.where((p) => _visible(p.branchId)).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      patients.where((p) => me != null && p.branchId == workingBranch).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   Patient patient(String id) => patients.firstWhere((p) => p.id == id);
 
@@ -98,7 +106,7 @@ class Store extends ChangeNotifier {
 
   // ───── appointments
   List<Appointment> apptsOn(DateTime day) =>
-      appts.where((a) => sameDay(a.start, day) && _visible(a.branchId)).toList()..sort((a, b) => a.start.compareTo(b.start));
+      appts.where((a) => sameDay(a.start, day) && me != null && a.branchId == workingBranch).toList()..sort((a, b) => a.start.compareTo(b.start));
 
   List<Appointment> apptsBetween(DateTime from, DateTime to) =>
       appts.where((a) => !a.start.isBefore(from) && a.start.isBefore(to) && _visible(a.branchId)).toList()
@@ -151,6 +159,8 @@ class Store extends ChangeNotifier {
   }
 
   // ───── money
+  List<Bill> billsHere(DateTime day) => bills.where((b) => sameDay(b.date, day) && b.branchId == workingBranch).toList();
+
   List<Bill> billsBetween(DateTime from, DateTime to) =>
       bills.where((b) => !b.date.isBefore(from) && b.date.isBefore(to) && _visible(b.branchId)).toList()
         ..sort((a, b) => b.date.compareTo(a.date));

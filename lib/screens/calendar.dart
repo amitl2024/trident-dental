@@ -6,9 +6,9 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../services/whatsapp.dart';
 import '../theme/tokens.dart';
+import '../widgets/dental.dart';
 import '../widgets/ui.dart';
 import 'patients.dart';
-import 'shell.dart';
 import 'today.dart';
 
 enum CalView { day, week, month }
@@ -44,12 +44,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     };
 
     return PageBody(children: [
-      PageHead('Calendar', sub: 'Tap a visit to open it', actions: [
+      PageHead('Calendar', sub: '${s.branch(s.workingBranch).name} branch', actions: [
         Btn('Book visit', icon: Icons.event_outlined, kind: BtnKind.teal, big: !phone, onTap: () => openBooking(context, date: day)),
       ]),
-      const SizedBox(height: 22),
-      const BranchBar(),
-      if (s.me!.isDoctor) const SizedBox(height: 16),
+      const SizedBox(height: 20),
       Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _ViewSwitch(view: view!, onChange: (v) => setState(() => view = v)),
         Row(mainAxisSize: MainAxisSize.min, children: [
@@ -62,10 +60,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         if (!sameDay(day, DateTime.now()))
           TextButton(
             onPressed: () => setState(() => day = dayOf(DateTime.now())),
-            child: Text('Back to today', style: T.body(14, color: T.teal, w: FontWeight.w600)),
+            child: Text('Back to today', style: T.body(14, color: T.brand, w: FontWeight.w500)),
           ),
       ]),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       if (view == CalView.day) ...[
         _DayStrip(selected: day, onPick: (d) => setState(() => day = d)),
         const SizedBox(height: 16),
@@ -106,16 +104,16 @@ class _ViewSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(14)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final (v, l) in [(CalView.day, 'Day'), (CalView.week, 'Week'), (CalView.month, 'Month')])
             Press(
               onTap: () => onChange(v),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                decoration: BoxDecoration(color: v == view ? T.surface : Colors.transparent, borderRadius: BorderRadius.circular(12), boxShadow: v == view ? T.lift : null),
-                child: Text(l, style: T.body(14.5, color: v == view ? T.ink : T.inkSoft, w: FontWeight.w800)),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(color: v == view ? T.surface : Colors.transparent, borderRadius: BorderRadius.circular(10), boxShadow: v == view ? T.lift : null),
+                child: Text(l, style: T.body(15, color: v == view ? T.ink : T.inkSoft, w: FontWeight.w600)),
               ),
             ),
         ]),
@@ -147,13 +145,12 @@ class _DayStrip extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               width: 64,
               decoration: BoxDecoration(
-                color: on ? T.teal : T.surface,
+                color: on ? T.brand : T.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: on ? T.teal : T.line),
-                boxShadow: on ? const [BoxShadow(color: Color(0x29005F59), blurRadius: 12, offset: Offset(0, 4))] : null,
+                border: Border.all(color: on ? T.brand : T.line),
               ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(DateFormat('EEE').format(d), style: T.body(11, color: on ? Colors.white70 : T.inkFaint)),
+                Text(DateFormat('EEE').format(d), style: T.body(12, color: on ? Colors.white70 : T.inkFaint)),
                 const SizedBox(height: 2),
                 Text('${d.day}', style: T.display(24, color: on ? Colors.white : T.ink)),
                 const SizedBox(height: 4),
@@ -174,7 +171,7 @@ class _Timeline extends StatelessWidget {
   const _Timeline({required this.days, this.onDayTap});
 
   static const startHour = 9, endHour = 20;
-  static const hourH = 84.0;
+  static const hourH = 100.0;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +179,7 @@ class _Timeline extends StatelessWidget {
     final multi = days.length > 1;
     final now = DateTime.now();
     return Container(
-      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line), boxShadow: T.lift),
+      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line), boxShadow: T.lift),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         if (multi)
@@ -195,15 +192,15 @@ class _Timeline extends StatelessWidget {
                   child: Press(
                     onTap: onDayTap == null ? null : () => onDayTap!(d),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Column(children: [
-                        Text(DateFormat('EEE').format(d), style: T.body(11.5, color: sameDay(d, now) ? T.teal : T.inkFaint)),
+                        Text(DateFormat('EEE').format(d), style: T.body(12, color: sameDay(d, now) ? T.brand : T.inkFaint)),
                         const SizedBox(height: 4),
                         Container(
                           width: 38,
                           height: 38,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: sameDay(d, now) ? T.teal : Colors.transparent, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: sameDay(d, now) ? T.brand : Colors.transparent, shape: BoxShape.circle),
                           child: Text('${d.day}', style: T.display(20, color: sameDay(d, now) ? Colors.white : T.ink)),
                         ),
                       ]),
@@ -228,8 +225,8 @@ class _Timeline extends StatelessWidget {
                   SizedBox(
                     width: 64,
                     child: Padding(
-                      padding: const EdgeInsets.only(left: 14, top: 6),
-                      child: Text(DateFormat('h a').format(DateTime(2000, 1, 1, h)).toLowerCase(), style: T.body(12.5, color: T.inkFaint, w: FontWeight.w700)),
+                      padding: const EdgeInsets.only(left: 12, top: 6),
+                      child: Text(DateFormat('h a').format(DateTime(2000, 1, 1, h)).toLowerCase(), style: T.body(13, color: T.inkFaint, w: FontWeight.w600)),
                     ),
                   ),
                   Expanded(child: Container(height: 1, color: T.line.withValues(alpha: h == startHour ? 0 : 1))),
@@ -311,7 +308,7 @@ class _Block extends StatelessWidget {
       scale: 0.98,
       onTap: () => _showAppt(context, a),
       child: Container(
-        padding: EdgeInsets.fromLTRB(compact ? 8 : 12, 6, 6, 4),
+        padding: EdgeInsets.fromLTRB(compact ? 8 : 12, 4, 6, 4),
         decoration: BoxDecoration(
           color: done ? T.sunk : b.color.withValues(alpha: 0.09),
           borderRadius: BorderRadius.circular(6),
@@ -320,11 +317,11 @@ class _Block extends StatelessWidget {
         child: ClipRect(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: T.body(compact ? 12.5 : 14, color: done ? T.inkFaint : T.ink, w: FontWeight.w600)),
+                style: T.body(compact ? 12.5 : 14, color: done ? T.inkFaint : T.ink, w: FontWeight.w500)),
             if (!compact)
-              Text('${timeOf(a.start)} · ${a.reason}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(12.5, color: T.inkFaint))
+              Text('${timeOf(a.start)} · ${a.reason}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkFaint))
             else
-              Text(timeOf(a.start), maxLines: 1, style: T.num(11, color: T.inkFaint)),
+              Text(timeOf(a.start), maxLines: 1, style: T.num(12, color: T.inkFaint)),
           ]),
         ),
       ),
@@ -343,8 +340,8 @@ class _Agenda extends StatelessWidget {
     if (list.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 40),
-        decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: T.line)),
-        child: Center(child: Text('No visits on this day', style: T.body(14.5, color: T.inkFaint))),
+        decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
+        child: Center(child: Text('No visits on this day', style: T.body(15, color: T.inkFaint))),
       );
     }
     final now = DateTime.now();
@@ -352,7 +349,6 @@ class _Agenda extends StatelessWidget {
     for (final a in list) {
       byHour.putIfAbsent(a.start.hour, () => []).add(a);
     }
-    final showBranch = s.me!.isDoctor && s.branchFilter == null;
     final nowHour = sameDay(day, now) ? now.hour : -1;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -361,17 +357,17 @@ class _Agenda extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
           child: Row(children: [
             Text(DateFormat('h a').format(DateTime(2000, 1, 1, h)).toLowerCase(),
-                style: T.body(13, color: h == nowHour ? T.teal : T.inkFaint, w: h == nowHour ? FontWeight.w600 : FontWeight.w400)),
-            if (h == nowHour) ...[const SizedBox(width: 8), Text('Now', style: T.body(12, color: T.teal))],
+                style: T.body(13, color: h == nowHour ? T.brand : T.inkFaint, w: h == nowHour ? FontWeight.w500 : FontWeight.w400)),
+            if (h == nowHour) ...[const SizedBox(width: 8), Text('Now', style: T.body(12, color: T.brand))],
             const SizedBox(width: 12),
-            Expanded(child: Container(height: 1, color: h == nowHour ? T.teal.withValues(alpha: 0.4) : T.line)),
+            Expanded(child: Container(height: 1, color: h == nowHour ? T.brand.withValues(alpha: 0.4) : T.line)),
           ]),
         ),
         Container(
-          decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: T.line)),
+          decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
           child: Column(children: [
             for (final a in byHour[h]!) ...[
-              _AgendaRow(a: a, showBranch: showBranch),
+              _AgendaRow(a: a),
               if (a != byHour[h]!.last) const Divider(height: 1, thickness: 1, color: T.line, indent: 72),
             ],
           ]),
@@ -383,37 +379,36 @@ class _Agenda extends StatelessWidget {
 
 class _AgendaRow extends StatelessWidget {
   final Appointment a;
-  final bool showBranch;
-  const _AgendaRow({required this.a, required this.showBranch});
+  const _AgendaRow({required this.a});
   @override
   Widget build(BuildContext context) {
     final s = context.read<Store>();
     final p = s.patient(a.patientId);
-    final b = s.branch(a.branchId);
     final done = a.status == ApptStatus.done || a.status == ApptStatus.missed;
     final (String label, Color tone) = switch (a.status) {
       ApptStatus.booked => ('Booked', T.inkFaint),
       ApptStatus.waiting => ('Waiting', T.warn),
-      ApptStatus.inChair => ('In chair', T.teal),
+      ApptStatus.inChair => ('In chair', T.brand),
       ApptStatus.done => ('Done', T.good),
       ApptStatus.missed => ('Missed', T.danger),
     };
     return InkWell(
       onTap: () => _showAppt(context, a),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         child: Row(children: [
           SizedBox(width: 46, child: Text(DateFormat('h:mm').format(a.start), style: T.num(14, color: done ? T.inkFaint : T.ink))),
-          Container(width: 3, height: 32, margin: const EdgeInsets.only(right: 12), decoration: BoxDecoration(color: done ? T.line : b.color, borderRadius: BorderRadius.circular(2))),
+          VisitTile(a.reason, size: 42),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(15, color: done ? T.inkSoft : T.ink, w: FontWeight.w600)),
+              Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(15, color: done ? T.inkSoft : T.ink, w: FontWeight.w500)),
               const SizedBox(height: 2),
-              Text(showBranch ? '${a.reason}  ·  ${b.name}' : a.reason, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkFaint)),
+              Text(a.reason, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkFaint)),
             ]),
           ),
           const SizedBox(width: 8),
-          Text(label, style: T.body(12.5, color: tone, w: FontWeight.w600)),
+          Text(label, style: T.body(13, color: tone, w: FontWeight.w500)),
         ]),
       ),
     );
@@ -434,7 +429,7 @@ void _showAppt(BuildContext context, Appointment a) {
   showPanel(context, title: p.name, width: 480, builder: (c) {
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
       Wrap(spacing: 8, runSpacing: 8, children: [BranchTag(b), for (final al in p.alerts) AlertTag(al)]),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       Panel(
         child: Column(children: [
           for (final (k, v) in [
@@ -447,28 +442,28 @@ void _showAppt(BuildContext context, Appointment a) {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 96, child: Text(k, style: T.body(14.5, color: T.inkSoft, w: FontWeight.w600))),
-                Expanded(child: Text(v, style: T.body(15.5, w: FontWeight.w700))),
+                SizedBox(width: 96, child: Text(k, style: T.body(15, color: T.inkSoft, w: FontWeight.w500))),
+                Expanded(child: Text(v, style: T.body(16, w: FontWeight.w600))),
               ]),
             ),
         ]),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       Btn('Open patient', icon: Icons.folder_open_rounded, kind: BtnKind.teal, big: true, expand: true, onTap: () {
         Navigator.pop(c);
         openPatient(context, p);
       }),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       Btn('Send WhatsApp message', icon: Icons.chat_rounded, kind: BtnKind.soft, big: true, expand: true, onTap: () {
         WhatsApp.open(p.phone, WhatsApp.bookingText(p, a, b));
       }),
       if (a.status == ApptStatus.booked) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Btn('Patient arrived', icon: Icons.how_to_reg_rounded, kind: BtnKind.ghost, big: true, expand: true, onTap: () {
           s.setStatus(a, ApptStatus.waiting);
           Navigator.pop(c);
         }),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Btn('Cancel visit', icon: Icons.event_busy_rounded, kind: BtnKind.danger, big: true, expand: true, onTap: () {
           s.appts.remove(a);
           s.touch();
@@ -491,12 +486,12 @@ class _Month extends StatelessWidget {
     final start = first.subtract(Duration(days: first.weekday - 1));
     final phone = isPhone(context);
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line), boxShadow: T.lift),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line), boxShadow: T.lift),
       child: Column(children: [
         Row(children: [
           for (final d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
-            Expanded(child: Padding(padding: const EdgeInsets.all(8), child: Text(d, textAlign: TextAlign.center, style: T.body(11.5, color: T.inkFaint, w: FontWeight.w800)))),
+            Expanded(child: Padding(padding: const EdgeInsets.all(8), child: Text(d, textAlign: TextAlign.center, style: T.body(12, color: T.inkFaint, w: FontWeight.w600)))),
         ]),
         for (var w = 0; w < 6; w++)
           Row(children: [
@@ -510,10 +505,10 @@ class _Month extends StatelessWidget {
                   onTap: () => onPick(d),
                   child: Container(
                     height: phone ? 64 : 96,
-                    margin: const EdgeInsets.all(3),
+                    margin: const EdgeInsets.all(4),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: today ? T.tealSoft : (inMonth ? T.bg : Colors.transparent),
+                      color: today ? T.brandSoft : (inMonth ? T.bg : Colors.transparent),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -521,10 +516,10 @@ class _Month extends StatelessWidget {
                       const Spacer(),
                       if (list.isNotEmpty && inMonth)
                         phone
-                            ? Container(width: 8, height: 8, decoration: const BoxDecoration(color: T.teal, shape: BoxShape.circle))
+                            ? Container(width: 8, height: 8, decoration: const BoxDecoration(color: T.brand, shape: BoxShape.circle))
                             : Row(children: [
                                 for (final b in s.branches.where((b) => list.any((a) => a.branchId == b.id)))
-                                  Container(margin: const EdgeInsets.only(right: 3), width: 8, height: 8, decoration: BoxDecoration(color: b.color, shape: BoxShape.circle)),
+                                  Container(margin: const EdgeInsets.only(right: 4), width: 8, height: 8, decoration: BoxDecoration(color: b.color, shape: BoxShape.circle)),
                                 const SizedBox(width: 4),
                                 Text('${list.length}', style: T.num(13, color: T.inkSoft)),
                               ]),
@@ -573,16 +568,15 @@ class _BookingState extends State<_Booking> {
     final s = context.watch<Store>();
     final phone = isPhone(context);
     if (booked != null) return _success(s);
-    final taken = p == null
-        ? <DateTime>{}
-        : s.appts.where((a) => a.branchId == p!.branchId && sameDay(a.start, day)).map((a) => a.start).toSet();
+    final at = p?.branchId ?? s.workingBranch;
+    final taken = s.appts.where((a) => a.branchId == at && sameDay(a.start, day)).map((a) => a.start).toSet();
     final now = DateTime.now();
     final slots = [for (var h = 10; h < 20; h++) for (final m in [0, 30]) TimeOfDay(hour: h, minute: m)];
 
     return Column(children: [
       Expanded(
-        child: ListView(padding: EdgeInsets.fromLTRB(phone ? 18 : 24, 8, phone ? 18 : 24, 24), children: [
-          Text('Patient', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+        child: ListView(padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 8, phone ? 16 : 24, 24), children: [
+          Text('Patient', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           const SizedBox(height: 8),
           Press(
             onTap: () async {
@@ -590,20 +584,20 @@ class _BookingState extends State<_Booking> {
               if (picked != null) setState(() => p = picked);
             },
             child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: T.line)),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
               child: Row(children: [
                 if (p != null) Avatar(p!, color: s.branch(p!.branchId).color, size: 44) else const Icon(Icons.person_search_outlined, color: T.inkFaint, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(p?.name ?? 'Choose patient', style: T.body(17, color: p == null ? T.inkSoft : T.ink, w: FontWeight.w600)),
+                  child: Text(p?.name ?? 'Choose patient', style: T.body(16, color: p == null ? T.inkSoft : T.ink, w: FontWeight.w500)),
                 ),
-                Text(p == null ? '' : 'Change', style: T.body(14, color: T.teal, w: FontWeight.w700)),
+                Text(p == null ? '' : 'Change', style: T.body(14, color: T.brand, w: FontWeight.w600)),
               ]),
             ),
           ),
-          const SizedBox(height: 22),
-          Text('Day', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+          const SizedBox(height: 20),
+          Text('Day', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           const SizedBox(height: 8),
           SizedBox(
             height: 76,
@@ -623,10 +617,10 @@ class _BookingState extends State<_Booking> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     width: 62,
-                    decoration: BoxDecoration(color: on ? T.teal : T.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: on ? T.teal : T.line)),
+                    decoration: BoxDecoration(color: on ? T.brand : T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: on ? T.brand : T.line)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text(i == 0 ? 'Today' : (i == 1 ? 'Tmrw' : DateFormat('EEE').format(d)),
-                          style: T.body(10.5, color: on ? T.tealSoft : T.inkFaint, w: FontWeight.w800)),
+                          style: T.body(12, color: on ? T.brandSoft : T.inkFaint, w: FontWeight.w600)),
                       Text('${d.day}', style: T.display(22, color: on ? Colors.white : T.ink)),
                     ]),
                   ),
@@ -634,8 +628,8 @@ class _BookingState extends State<_Booking> {
               },
             ),
           ),
-          const SizedBox(height: 22),
-          Text('Time', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+          const SizedBox(height: 20),
+          Text('Time', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           const SizedBox(height: 8),
           LayoutBuilder(builder: (c, cons) {
             final cols = cons.maxWidth > 480 ? 5 : 4;
@@ -656,39 +650,39 @@ class _BookingState extends State<_Booking> {
                         height: 50,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: on ? T.teal : (busy ? T.sunk : T.surface),
+                          color: on ? T.brand : (busy ? T.sunk : T.surface),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: on ? T.teal : T.line),
+                          border: Border.all(color: on ? T.brand : T.line),
                         ),
                         child: Text(busy ? 'Taken' : DateFormat('h:mm').format(at),
-                            style: T.num(15, color: on ? Colors.white : (busy ? T.inkFaint : T.ink), w: FontWeight.w700)),
+                            style: T.num(15, color: on ? Colors.white : (busy ? T.inkFaint : T.ink), w: FontWeight.w600)),
                       ),
                     ),
                   );
                 }),
             ]);
           }),
-          const SizedBox(height: 22),
-          Text('Reason', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+          const SizedBox(height: 20),
+          Text('Reason', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final r in visitReasons) Pill(r, on: reason == r, onTap: () => setState(() => reason = r)),
+            for (final r in visitReasons) Pill(r, big: true, leading: VisitIcon(r, size: 20), on: reason == r, onTap: () => setState(() => reason = r)),
           ]),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: T.surface, border: Border.all(color: T.line), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
               const Icon(Icons.chat_outlined, color: T.inkSoft, size: 20),
               const SizedBox(width: 12),
-              Expanded(child: Text('WhatsApp reminder a day before', style: T.body(15, w: FontWeight.w700))),
-              Switch(value: remind, activeThumbColor: Colors.white, activeTrackColor: T.teal, onChanged: (v) => setState(() => remind = v)),
+              Expanded(child: Text('WhatsApp reminder a day before', style: T.body(15, w: FontWeight.w600))),
+              Switch(value: remind, activeThumbColor: Colors.white, activeTrackColor: T.brand, onChanged: (v) => setState(() => remind = v)),
             ]),
           ),
         ]),
       ),
       Container(
-        padding: EdgeInsets.fromLTRB(phone ? 18 : 24, 14, phone ? 18 : 24, 18),
+        padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 12, phone ? 16 : 24, 16),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: T.line))),
         child: Btn(
           p == null ? 'Choose patient first' : (slot == null ? 'Choose a time' : 'Book ${DateFormat('d MMM').format(day)}, ${slot!.format(context)}'),
@@ -716,20 +710,20 @@ class _BookingState extends State<_Booking> {
         child: Container(
           width: 120,
           height: 132,
-          decoration: BoxDecoration(color: T.teal, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x33005F59), blurRadius: 24, offset: Offset(0, 10))]),
+          decoration: BoxDecoration(color: T.brand, borderRadius: BorderRadius.circular(20)),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('Token', style: T.body(13, color: Colors.white.withValues(alpha: 0.8), w: FontWeight.w600)),
-            Text('#${a.token}', style: T.num(44, color: Colors.white, w: FontWeight.w700)),
+            Text('Token', style: T.body(13, color: Colors.white.withValues(alpha: 0.8), w: FontWeight.w500)),
+            Text('#${a.token}', style: T.num(44, color: Colors.white, w: FontWeight.w600)),
           ]),
         ),
       ),
-      const SizedBox(height: 22),
+      const SizedBox(height: 20),
       Text('Visit booked', textAlign: TextAlign.center, style: T.display(32)),
       const SizedBox(height: 6),
-      Text('${p!.name}\n${DateFormat('EEEE, d MMMM · h:mm a').format(a.start)}', textAlign: TextAlign.center, style: T.body(16.5, color: T.inkSoft, height: 1.5)),
-      const SizedBox(height: 30),
+      Text('${p!.name}\n${DateFormat('EEEE, d MMMM · h:mm a').format(a.start)}', textAlign: TextAlign.center, style: T.body(16, color: T.inkSoft, height: 1.5)),
+      const SizedBox(height: 32),
       Btn('Send on WhatsApp', icon: Icons.chat_rounded, kind: BtnKind.teal, big: true, expand: true, onTap: () => WhatsApp.open(p!.phone, WhatsApp.bookingText(p!, a, b))),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       Btn('Done', kind: BtnKind.ghost, big: true, expand: true, onTap: () => Navigator.pop(context)),
     ]);
   }

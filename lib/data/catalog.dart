@@ -52,13 +52,16 @@ class ExpenseCat {
   const ExpenseCat(this.name, this.icon, this.color);
 }
 
+/// The name shown on screens, printed papers and WhatsApp messages.
+const clinicName = 'Infernos Clinic';
+
 const expenseCats = <ExpenseCat>[
-  ExpenseCat('Rent', Icons.home_work_outlined, Color(0xFF0E4F4A)),
+  ExpenseCat('Rent', Icons.home_work_outlined, Color(0xFF1A5BA6)),
   ExpenseCat('Salary', Icons.badge_outlined, Color(0xFF7A5BA8)),
-  ExpenseCat('Material', Icons.inventory_2_outlined, Color(0xFFC98A1B)),
-  ExpenseCat('Lab', Icons.science_outlined, Color(0xFF2F7DA8)),
-  ExpenseCat('Electricity', Icons.bolt_outlined, Color(0xFFE2583A)),
-  ExpenseCat('Other', Icons.more_horiz, Color(0xFF8E9591)),
+  ExpenseCat('Material', Icons.inventory_2_outlined, Color(0xFFA3460A)),
+  ExpenseCat('Lab', Icons.science_outlined, Color(0xFF0E7C8A)),
+  ExpenseCat('Electricity', Icons.bolt_outlined, Color(0xFFA8275F)),
+  ExpenseCat('Other', Icons.more_horiz, Color(0xFF626D8A)),
 ];
 
 ExpenseCat catOf(String n) => expenseCats.firstWhere((c) => c.name == n, orElse: () => expenseCats.last);

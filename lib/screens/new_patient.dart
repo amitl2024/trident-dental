@@ -32,7 +32,6 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
   final alerts = <String>{};
   final docs = <Doc>[];
   final sig = SignatureController();
-  String? branchId;
   Patient? saved;
 
   bool get detailsOk =>
@@ -61,7 +60,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
     final png = await sig.toPng();
     final p = Patient(
       id: newId(),
-      branchId: branchId ?? s.workingBranch,
+      branchId: s.workingBranch,
       name: name.text.trim(),
       phone: phone.text.replaceAll(RegExp(r'\D'), ''),
       age: int.parse(age.text),
@@ -84,14 +83,14 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(phoneLayout ? 12 : 28, 14, phoneLayout ? 12 : 28, 4),
+            padding: EdgeInsets.fromLTRB(phoneLayout ? 12 : 28, 12, phoneLayout ? 12 : 28, 4),
             child: Row(children: [
               IconButton(
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded),
                 style: IconButton.styleFrom(backgroundColor: T.sunk, fixedSize: const Size(48, 48)),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(child: Text(saved == null ? 'New patient' : 'All done', style: T.display(phoneLayout ? 24 : 28))),
               if (saved == null && !phoneLayout) _Steps(step: step),
             ]),
@@ -125,13 +124,12 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       );
 
   Widget _details() {
-    final s = context.read<Store>();
     final phone2 = isPhone(context);
     return _wrap([
       Text('Who is the patient?', style: T.display(phone2 ? 26 : 32)),
-      const SizedBox(height: 22),
+      const SizedBox(height: 20),
       Field('Full name', ctrl: name, hint: 'e.g. Sunita Jadhav', icon: Icons.person_outline_rounded, autofocus: widget.initialName.isEmpty),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       Row(children: [
         Expanded(
           flex: 3,
@@ -149,8 +147,8 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
           ]),
         ),
       ]),
-      const SizedBox(height: 18),
-      Text('Gender', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+      const SizedBox(height: 16),
+      Text('Gender', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
       const SizedBox(height: 8),
       Row(children: [
         for (final (g, l, ic) in [
@@ -165,41 +163,32 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
                 duration: const Duration(milliseconds: 160),
                 height: 64,
                 decoration: BoxDecoration(
-                  color: gender == g ? T.teal : T.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: gender == g ? T.teal : T.line, width: 1.3),
+                  color: gender == g ? T.brand : T.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: gender == g ? T.brand : T.line, width: 1.3),
                 ),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(ic, color: gender == g ? Colors.white : T.inkSoft),
                   const SizedBox(width: 8),
-                  Text(l, style: T.body(16, color: gender == g ? Colors.white : T.ink, w: FontWeight.w700)),
+                  Text(l, style: T.body(16, color: gender == g ? Colors.white : T.ink, w: FontWeight.w600)),
                 ]),
               ),
             ),
           ),
-          if (g != Gender.other) const SizedBox(width: 10),
+          if (g != Gender.other) const SizedBox(width: 8),
         ],
       ]),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       Field('Area / address', ctrl: address, hint: 'Optional', icon: Icons.place_outlined),
       const SizedBox(height: 24),
-      Text('Any health problem?', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+      Text('Any health problem?', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
       const SizedBox(height: 4),
-      Text('Tap all that apply. The doctor will see this in red.', style: T.body(13.5, color: T.inkFaint)),
-      const SizedBox(height: 10),
+      Text('Tap all that apply. The doctor will see this in red.', style: T.body(14, color: T.inkFaint)),
+      const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final a in alertOptions)
           Pill(a, big: true, icon: Icons.add_rounded, color: T.danger, on: alerts.contains(a), onTap: () => setState(() => alerts.contains(a) ? alerts.remove(a) : alerts.add(a))),
       ]),
-      if (s.me!.isDoctor) ...[
-        const SizedBox(height: 24),
-        Text('Branch', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final b in s.branches)
-            Pill(b.name, big: true, color: b.color, icon: Icons.storefront_outlined, on: (branchId ?? s.workingBranch) == b.id, onTap: () => setState(() => branchId = b.id)),
-        ]),
-      ],
     ]);
   }
 
@@ -213,8 +202,8 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
     return _wrap([
       Text('Upload papers', style: T.display(isPhone(context) ? 26 : 32)),
       const SizedBox(height: 6),
-      Text('Take a photo or choose a file. You can skip this.', style: T.body(15.5, color: T.inkSoft)),
-      const SizedBox(height: 22),
+      Text('Take a photo or choose a file. You can skip this.', style: T.body(16, color: T.inkSoft)),
+      const SizedBox(height: 20),
       LayoutBuilder(builder: (c, cons) {
         final cols = cons.maxWidth > 560 ? 4 : 2;
         final w = (cons.maxWidth - 12 * (cols - 1)) / cols;
@@ -227,7 +216,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
                 child: Container(
                   height: 150,
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line, width: 1.3)),
+                  decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line, width: 1.3)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Container(
                       width: 50,
@@ -236,12 +225,12 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
                       child: Icon(ic, color: T.inkSoft, size: 20),
                     ),
                     const Spacer(),
-                    Text(k, style: T.body(15.5, w: FontWeight.w800)),
+                    Text(k, style: T.body(16, w: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Row(children: [
-                      const Icon(Icons.add_circle_outline_rounded, size: 15, color: T.teal),
+                      const Icon(Icons.add_circle_outline_rounded, size: 15, color: T.brand),
                       const SizedBox(width: 4),
-                      Text(docs.any((d) => d.kind == k) ? 'Add more' : 'Tap to add', style: T.body(13, color: T.teal, w: FontWeight.w700)),
+                      Text(docs.any((d) => d.kind == k) ? 'Add more' : 'Tap to add', style: T.body(13, color: T.brand, w: FontWeight.w600)),
                     ]),
                   ]),
                 ),
@@ -249,15 +238,15 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
             ),
         ]);
       }),
-      const SizedBox(height: 22),
+      const SizedBox(height: 20),
       if (docs.isNotEmpty) ...[
-        Text('Added', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
-        const SizedBox(height: 10),
+        Text('Added', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
+        const SizedBox(height: 8),
         for (final d in docs)
           Container(
             margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: T.line)),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
             child: Row(children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
@@ -272,7 +261,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(d.kind, style: T.body(15, w: FontWeight.w800)),
+                  Text(d.kind, style: T.body(15, w: FontWeight.w600)),
                   Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(13, color: T.inkSoft)),
                 ]),
               ),
@@ -286,30 +275,30 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
   Widget _consent() => _wrap([
         Text('Consent', style: T.display(isPhone(context) ? 26 : 32)),
         const SizedBox(height: 6),
-        Text('Read this to the patient, then give them the screen to sign.', style: T.body(15.5, color: T.inkSoft)),
-        const SizedBox(height: 18),
+        Text('Read this to the patient, then give them the screen to sign.', style: T.body(16, color: T.inkSoft)),
+        const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: T.line)),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.verified_user_outlined, color: T.teal),
-              const SizedBox(width: 10),
-              Text('Treatment consent', style: T.body(17, w: FontWeight.w800)),
+              const Icon(Icons.verified_user_outlined, color: T.brand),
+              const SizedBox(width: 8),
+              Text('Treatment consent', style: T.body(16, w: FontWeight.w600)),
             ]),
             const SizedBox(height: 12),
             Text(consentText, style: T.body(16, color: T.ink, w: FontWeight.w500, height: 1.6)),
-            const SizedBox(height: 14),
-            Text('Patient: ${name.text}  ·  ${phone.text}', style: T.body(14, color: T.inkSoft, w: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Text('Patient: ${name.text}  ·  ${phone.text}', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           ]),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: Text('Patient signature', style: T.body(14, color: T.inkSoft, w: FontWeight.w700))),
+          Expanded(child: Text('Patient signature', style: T.body(14, color: T.inkSoft, w: FontWeight.w600))),
           TextButton.icon(
             onPressed: sig.clear,
             icon: const Icon(Icons.refresh_rounded, color: T.inkSoft, size: 18),
-            label: Text('Clear', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
+            label: Text('Clear', style: T.body(14, color: T.inkSoft, w: FontWeight.w500)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -347,7 +336,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
   Widget _done(Patient p) {
     final s = context.read<Store>();
     return _wrap([
-      const SizedBox(height: 30),
+      const SizedBox(height: 32),
       Center(
         child: Container(
           width: 96,
@@ -360,7 +349,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       Text('${p.name} is saved', textAlign: TextAlign.center, style: T.display(32)),
       const SizedBox(height: 8),
       Text('Patient no. ${p.code}  ·  consent signed', textAlign: TextAlign.center, style: T.body(16, color: T.inkSoft)),
-      const SizedBox(height: 34),
+      const SizedBox(height: 32),
       Btn('Send to waiting now', icon: Icons.chair_alt_outlined, kind: BtnKind.coral, big: true, expand: true, onTap: () {
         final a = s.walkIn(p.id);
         Navigator.pop(context);
@@ -393,15 +382,15 @@ class _Steps extends StatelessWidget {
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: i == step ? T.teal : (i < step ? T.tealSoft : T.sunk),
+            color: i == step ? T.brand : (i < step ? T.brandSoft : T.sunk),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Row(children: [
             i < step
-                ? const Icon(Icons.check_rounded, size: 16, color: T.teal)
+                ? const Icon(Icons.check_rounded, size: 16, color: T.brand)
                 : Text('${i + 1}', style: T.num(14, color: i == step ? Colors.white : T.inkSoft)),
             const SizedBox(width: 6),
-            Text(labels[i], style: T.body(13.5, color: i == step ? Colors.white : (i < step ? T.teal : T.inkSoft), w: FontWeight.w700)),
+            Text(labels[i], style: T.body(14, color: i == step ? Colors.white : (i < step ? T.brand : T.inkSoft), w: FontWeight.w600)),
           ]),
         ),
         if (i < 2) Container(width: 14, height: 2, margin: const EdgeInsets.symmetric(horizontal: 4), color: T.line),

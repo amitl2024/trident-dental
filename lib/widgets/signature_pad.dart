@@ -28,7 +28,7 @@ class SignatureController extends ChangeNotifier {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec);
     c.drawRect(Offset.zero & size, Paint()..color = Colors.white);
-    _paintStrokes(c, strokes, const Color(0xFF12324D));
+    _paintStrokes(c, strokes, const Color(0xFF16213E));
     final img = await rec.endRecording().toImage(size.width.ceil(), size.height.ceil());
     final data = await img.toByteData(format: ui.ImageByteFormat.png);
     return data?.buffer.asUint8List();
@@ -65,7 +65,7 @@ class SignaturePad extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: T.line, width: 1.4),
       ),
       clipBehavior: Clip.antiAlias,
@@ -90,7 +90,7 @@ class SignaturePad extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.draw_outlined, color: T.inkFaint, size: 30),
                     const SizedBox(height: 6),
-                    Text('Sign here with finger', style: T.body(16, color: T.inkFaint, w: FontWeight.w600)),
+                    Text('Sign here with finger', style: T.body(16, color: T.inkFaint, w: FontWeight.w500)),
                   ]),
                 ),
               Positioned.fill(child: CustomPaint(painter: _Painter(controller.strokes))),
@@ -106,7 +106,7 @@ class _Painter extends CustomPainter {
   final List<List<Offset>> strokes;
   _Painter(this.strokes);
   @override
-  void paint(Canvas canvas, Size size) => _paintStrokes(canvas, strokes, const Color(0xFF12324D));
+  void paint(Canvas canvas, Size size) => _paintStrokes(canvas, strokes, const Color(0xFF16213E));
   @override
   bool shouldRepaint(covariant _Painter old) => true;
 }

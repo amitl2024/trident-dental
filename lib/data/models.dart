@@ -71,7 +71,7 @@ class Patient {
     return (p.first.substring(0, 1) + p.last.substring(0, 1)).toUpperCase();
   }
 
-  String get code => 'TD-${id.substring(0, 4).toUpperCase()}';
+  String get code => 'IC-${id.substring(0, 4).toUpperCase()}';
 }
 
 class Xray {
