@@ -256,18 +256,40 @@ class PageHead extends StatelessWidget {
     final phone = isPhone(context);
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: T.display(phone ? 28 : 34)),
-      if (sub != null) ...[const SizedBox(height: 2), Text(sub!, style: T.body(14, color: T.inkFaint))],
+      if (sub != null) ...[const SizedBox(height: 2), Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(14, color: T.inkFaint))],
     ]);
-    if (phone || actions.isEmpty) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        text,
-        if (actions.isNotEmpty) ...[const SizedBox(height: 16), Wrap(spacing: 10, runSpacing: 10, children: actions)],
-      ]);
-    }
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Expanded(child: text),
-      Wrap(spacing: 10, children: actions),
+      for (final a in actions) Padding(padding: const EdgeInsets.only(left: 8), child: a),
     ]);
+  }
+}
+
+/// Too narrow to keep a page's filters on one row.
+bool isTight(BuildContext c) => MediaQuery.sizeOf(c).width < 760;
+
+/// ‹ December 2026 › in one 44-high control. Fills the width it is given.
+class DateStepper extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPrev, onNext;
+  const DateStepper(this.label, {super.key, this.onPrev, this.onNext});
+  @override
+  Widget build(BuildContext context) {
+    Widget arrow(IconData i, String tip, VoidCallback? f) => Tooltip(
+          message: tip,
+          child: Press(onTap: f, child: Container(width: 40, height: 42, color: Colors.transparent, child: Icon(i, size: 24, color: T.ink))),
+        );
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
+      child: Row(children: [
+        arrow(Icons.chevron_left_rounded, 'Back', onPrev),
+        Expanded(
+          child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: T.body(15, w: FontWeight.w600)))),
+        ),
+        arrow(Icons.chevron_right_rounded, 'Next', onNext),
+      ]),
+    );
   }
 }
 
@@ -470,7 +492,7 @@ class Segmented extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: T.ease,
-                  height: 40,
+                  height: 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == index ? T.surface : Colors.transparent,

@@ -124,22 +124,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
     final phone = isPhone(context);
 
+    final period = PeriodRow(month: month, onChange: (m) => setState(() => month = m));
     return PageBody(children: [
-      PageHead('Reports', sub: 'How the clinic did, month by month', actions: [
+      PageHead('Reports', sub: 'Month by month', actions: [
+        if (isWide(context)) period,
         Btn('PDF', icon: Icons.picture_as_pdf_outlined, kind: BtnKind.ghost, onTap: () => _pdf(rows, mixSorted)),
         Btn('Excel', icon: Icons.table_view_outlined, kind: BtnKind.ghost, onTap: () => _excel(rows)),
       ]),
-      const SizedBox(height: 20),
-      const BranchBar(),
       const SizedBox(height: 16),
-      Row(children: [
-        _arrow(Icons.chevron_left_rounded, () => setState(() => month = DateTime(month.year, month.month - 1))),
-        const SizedBox(width: 12),
-        Text(DateFormat('MMMM yyyy').format(month), style: T.display(phone ? 24 : 30)),
-        const SizedBox(width: 12),
-        _arrow(Icons.chevron_right_rounded, month.year == DateTime.now().year && month.month == DateTime.now().month ? null : () => setState(() => month = DateTime(month.year, month.month + 1))),
-      ]),
-      const SizedBox(height: 20),
+      if (!isWide(context)) ...[Align(alignment: Alignment.centerLeft, child: period), const SizedBox(height: 16)],
       // One strip, four figures – reads like a printed summary, not tiles.
       Container(
         decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: T.line), boxShadow: T.lift),
@@ -247,11 +240,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
         Text('$k ', style: T.body(14, color: T.inkSoft, w: FontWeight.w500)),
         Text(v, style: T.num(15, color: color)),
       ]);
-
-  Widget _arrow(IconData i, VoidCallback? f) => Press(
-        onTap: f,
-        child: Container(width: 44, height: 44, decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)), child: Icon(i)),
-      );
 }
 
 class _DayBars extends StatelessWidget {

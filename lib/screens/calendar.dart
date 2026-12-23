@@ -38,32 +38,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final phone = isPhone(context);
     view ??= phone ? CalView.day : CalView.week;
     final title = switch (view!) {
-      CalView.day => DateFormat('EEEE, d MMMM').format(day),
+      CalView.day => DateFormat(phone ? 'EEE d MMM' : 'EEEE, d MMMM').format(day),
       CalView.week => '${DateFormat('d MMM').format(weekStart)} – ${DateFormat('d MMM').format(weekStart.add(const Duration(days: 5)))}',
-      CalView.month => DateFormat('MMMM yyyy').format(day),
+      CalView.month => DateFormat(phone ? 'MMM yyyy' : 'MMMM yyyy').format(day),
     };
+
+    final tight = isTight(context);
+    final away = !sameDay(day, DateTime.now());
+    final back = TextButton(
+      onPressed: () => setState(() => day = dayOf(DateTime.now())),
+      child: Text('Back to today', style: T.body(14, color: T.brand, w: FontWeight.w600)),
+    );
+    final stepper = DateStepper(title, onPrev: () => _shift(-1), onNext: () => _shift(1));
 
     return PageBody(children: [
       PageHead('Calendar', sub: '${s.branch(s.workingBranch).name} branch', actions: [
-        Btn('Book visit', icon: Icons.event_outlined, kind: BtnKind.teal, big: !phone, onTap: () => openBooking(context, date: day)),
-      ]),
-      const SizedBox(height: 20),
-      Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        _ViewSwitch(view: view!, onChange: (v) => setState(() => view = v)),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          _Arrow(Icons.chevron_left_rounded, () => _shift(-1)),
-          const SizedBox(width: 6),
-          _Arrow(Icons.chevron_right_rounded, () => _shift(1)),
-          const SizedBox(width: 12),
-          Text(title, style: T.display(phone ? 19 : 22)),
-        ]),
-        if (!sameDay(day, DateTime.now()))
-          TextButton(
-            onPressed: () => setState(() => day = dayOf(DateTime.now())),
-            child: Text('Back to today', style: T.body(14, color: T.brand, w: FontWeight.w500)),
-          ),
+        Btn('Book visit', icon: Icons.event_outlined, onTap: () => openBooking(context, date: day)),
       ]),
       const SizedBox(height: 16),
+      Row(children: [
+        isWide(context) ? SizedBox(width: 280, child: stepper) : Expanded(child: stepper),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: phone ? 176 : 216,
+          child: Segmented(labels: const ['Day', 'Week', 'Month'], index: view!.index, onTap: (i) => setState(() => view = CalView.values[i])),
+        ),
+        if (!tight && away) ...[const SizedBox(width: 8), back],
+      ]),
+      if (tight && away && view != CalView.day) Align(alignment: Alignment.centerLeft, child: back),
+      const SizedBox(height: 12),
       if (view == CalView.day) ...[
         _DayStrip(selected: day, onPick: (d) => setState(() => day = d)),
         const SizedBox(height: 16),
@@ -81,45 +84,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
-class _Arrow extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  const _Arrow(this.icon, this.onTap);
-  @override
-  Widget build(BuildContext context) => Press(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
-          child: Icon(icon, color: T.ink),
-        ),
-      );
-}
-
-class _ViewSwitch extends StatelessWidget {
-  final CalView view;
-  final ValueChanged<CalView> onChange;
-  const _ViewSwitch({required this.view, required this.onChange});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(14)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (final (v, l) in [(CalView.day, 'Day'), (CalView.week, 'Week'), (CalView.month, 'Month')])
-            Press(
-              onTap: () => onChange(v),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: v == view ? T.surface : Colors.transparent, borderRadius: BorderRadius.circular(10), boxShadow: v == view ? T.lift : null),
-                child: Text(l, style: T.body(15, color: v == view ? T.ink : T.inkSoft, w: FontWeight.w600)),
-              ),
-            ),
-        ]),
-      );
-}
-
 class _DayStrip extends StatelessWidget {
   final DateTime selected;
   final ValueChanged<DateTime> onPick;
@@ -129,7 +93,7 @@ class _DayStrip extends StatelessWidget {
     final s = context.watch<Store>();
     final start = dayOf(DateTime.now()).subtract(const Duration(days: 1));
     return SizedBox(
-      height: 92,
+      height: 80,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: 21,

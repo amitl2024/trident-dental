@@ -26,37 +26,47 @@ class _PatientsScreenState extends State<PatientsScreen> {
     if (filter == 2) list = list.where((p) => p.alerts.isNotEmpty).toList();
     if (filter == 3) list = list.where((p) => s.nextApptOf(p.id) != null).toList();
 
-    return PageBody(children: [
-      PageHead('Patients', sub: '${s.myPatients.length} patients at ${s.branch(s.workingBranch).name}', actions: [
-        Btn('New patient', icon: Icons.person_add_alt_1_rounded, kind: BtnKind.coral, big: true, onTap: () => openNewPatient(context)),
-      ]),
-      const SizedBox(height: 20),
-      TextField(
-        onChanged: (v) => setState(() => q = v),
-        style: T.body(18, w: FontWeight.w500),
-        decoration: const InputDecoration(
-          hintText: 'Type name or mobile number',
-          prefixIcon: Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.search_rounded, size: 26, color: T.inkSoft)),
-          contentPadding: EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-        ),
+    final wide = isWide(context);
+    void pick(int i) => setState(() => filter = i);
+    final search = TextField(
+      onChanged: (v) => setState(() => q = v),
+      style: T.body(16),
+      decoration: const InputDecoration(
+        hintText: 'Name or mobile number',
+        prefixIcon: Icon(Icons.search_rounded, size: 22, color: T.inkSoft),
+        contentPadding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        isDense: true,
       ),
-      const SizedBox(height: 12),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final (i, l, ic) in [
-          (0, 'Everyone', Icons.people_alt_outlined),
-          (1, 'New this week', Icons.person_add_alt_1_outlined),
-          (2, 'Health alert', Icons.warning_amber_rounded),
-          (3, 'Has next visit', Icons.event_outlined),
-        ])
-          Pill(l, icon: ic, on: filter == i, onTap: () => setState(() => filter = i)),
+    );
+
+    return PageBody(children: [
+      PageHead('Patients', sub: '${s.myPatients.length} at ${s.branch(s.workingBranch).name}', actions: [
+        Btn('New patient', icon: Icons.person_add_alt_1_rounded, onTap: () => openNewPatient(context)),
       ]),
-      const SizedBox(height: 20),
+      const SizedBox(height: 16),
+      if (wide)
+        Row(children: [
+          Expanded(child: search),
+          for (final (i, l, ic) in [
+            (0, 'Everyone', Icons.people_alt_outlined),
+            (1, 'New this week', Icons.person_add_alt_1_outlined),
+            (2, 'Health alert', Icons.warning_amber_rounded),
+            (3, 'Has next visit', Icons.event_outlined),
+          ])
+            Padding(padding: const EdgeInsets.only(left: 8), child: Pill(l, icon: ic, big: true, on: filter == i, onTap: () => pick(i))),
+        ])
+      else ...[
+        search,
+        const SizedBox(height: 8),
+        Segmented(labels: const ['All', 'New', 'Alerts', 'Booked'], index: filter, onTap: pick),
+      ],
+      const SizedBox(height: 16),
       if (list.isEmpty)
         const Empty(Icons.person_search_outlined, 'No patient found.\nCheck the spelling or add a new patient.')
       else
         LayoutBuilder(builder: (c, cons) {
           final cols = cons.maxWidth > 980 ? 3 : (cons.maxWidth > 620 ? 2 : 1);
-          const gap = 14.0;
+          final gap = cols == 1 ? 8.0 : 12.0;
           final w = (cons.maxWidth - gap * (cols - 1)) / cols;
           return Wrap(
             spacing: gap,
@@ -78,47 +88,32 @@ class PatientCard extends StatelessWidget {
     final visits = s.visitsOf(p.id);
     final next = s.nextApptOf(p.id);
     return Panel(
-      padding: const EdgeInsets.all(16),
-      onTap: () => openPatient(context, p),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Avatar(p, color: b.color, size: 50),
+        padding: const EdgeInsets.all(12),
+        onTap: () => openPatient(context, p),
+        child: Row(children: [
+          Avatar(p, color: b.color, size: 44),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(16, w: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text('${p.age} yrs  ·  ${p.phone}', style: T.num(14, color: T.inkSoft, w: FontWeight.w500)),
+              Text('${p.age} yrs  ·  ${p.phone}', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.num(14, color: T.inkSoft, w: FontWeight.w400)),
+              if (p.alerts.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [for (final a in p.alerts) AlertTag(a)]),
+              ],
             ]),
           ),
+          const SizedBox(width: 8),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(next == null ? 'Last visit' : 'Next visit', style: T.body(13, color: T.inkFaint)),
+            const SizedBox(height: 2),
+            Text(next != null ? shortDate(next.start) : (visits.isEmpty ? 'First time' : shortDate(visits.first.date)),
+                style: T.num(15, color: next == null ? T.inkSoft : T.brand)),
+          ]),
         ]),
-        if (p.alerts.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 6, runSpacing: 6, children: [for (final a in p.alerts) AlertTag(a)]),
-        ],
-        const SizedBox(height: 12),
-        Container(height: 1, color: T.line),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: _mini(Icons.history_rounded, 'Last visit', visits.isEmpty ? 'First time' : shortDate(visits.first.date)),
-          ),
-          Expanded(
-            child: _mini(Icons.event_outlined, 'Next visit', next == null ? '—' : shortDate(next.start), color: next == null ? T.inkFaint : T.brand),
-          ),
-        ]),
-      ]),
-    );
+      );
   }
-
-  Widget _mini(IconData icon, String k, String v, {Color color = T.ink}) => Row(children: [
-        Icon(icon, size: 20, color: T.inkFaint),
-        const SizedBox(width: 8),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(k, style: T.body(13, color: T.inkFaint, w: FontWeight.w500)),
-          Text(v, style: T.body(15, color: color, w: FontWeight.w600)),
-        ]),
-      ]);
 }
 
 /// Quick search used from Today and booking.

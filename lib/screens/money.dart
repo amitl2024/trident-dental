@@ -25,69 +25,32 @@ class _MoneyScreenState extends State<MoneyScreen> {
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
     if (!s.me!.isDoctor) return const _DeskBilling();
+    final tabs = Segmented(labels: const ['Overview', 'Bills', 'Expenses'], index: tab, onTap: (i) => setState(() => tab = i));
+    final period = PeriodRow(month: month, onChange: (m) => setState(() => month = m));
     return PageBody(children: [
       PageHead('Money', sub: 'Only you can see this page', actions: [
         if (tab == 2)
-          Btn('Add expense', icon: Icons.add_rounded, kind: BtnKind.coral, big: true, onTap: () => openNewExpense(context))
+          Btn('Add expense', icon: Icons.add_rounded, onTap: () => openNewExpense(context))
         else
-          Btn('New bill', icon: Icons.receipt_long_rounded, kind: BtnKind.coral, big: true, onTap: () => openNewBill(context)),
+          Btn('New bill', icon: Icons.receipt_long_rounded, onTap: () => openNewBill(context)),
       ]),
-      const SizedBox(height: 20),
-      const BranchBar(),
       const SizedBox(height: 16),
-      Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        _TabRow(labels: const ['Overview', 'Bills', 'Expenses'], index: tab, onTap: (i) => setState(() => tab = i)),
-        _MonthPicker(month: month, onChange: (m) => setState(() => month = m)),
-      ]),
-      const SizedBox(height: 20),
+      if (isTight(context)) ...[
+        tabs,
+        const SizedBox(height: 8),
+        period,
+      ] else
+        Row(children: [
+          Expanded(child: Align(alignment: Alignment.centerLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: tabs))),
+          const SizedBox(width: 12),
+          period,
+        ]),
+      const SizedBox(height: 16),
       switch (tab) {
         0 => _Overview(month: month),
         1 => _BillList(month: month),
         _ => _Expenses(month: month),
       },
-    ]);
-  }
-}
-
-class _TabRow extends StatelessWidget {
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onTap;
-  const _TabRow({required this.labels, required this.index, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: T.sunk, borderRadius: BorderRadius.circular(14)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 0; i < labels.length; i++)
-            Press(
-              onTap: () => onTap(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: i == index ? T.surface : Colors.transparent, borderRadius: BorderRadius.circular(10), boxShadow: i == index ? T.lift : null),
-                child: Text(labels[i], style: T.body(15, color: i == index ? T.ink : T.inkSoft, w: FontWeight.w600)),
-              ),
-            ),
-        ]),
-      );
-}
-
-class _MonthPicker extends StatelessWidget {
-  final DateTime month;
-  final ValueChanged<DateTime> onChange;
-  const _MonthPicker({required this.month, required this.onChange});
-  @override
-  Widget build(BuildContext context) {
-    final isNow = month.year == DateTime.now().year && month.month == DateTime.now().month;
-    Widget arrow(IconData i, VoidCallback? f) => Press(
-          onTap: f,
-          child: Container(width: 40, height: 40, decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)), child: Icon(i)),
-        );
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      arrow(Icons.chevron_left_rounded, () => onChange(DateTime(month.year, month.month - 1))),
-      SizedBox(width: 172, child: Text(DateFormat('MMMM yyyy').format(month), textAlign: TextAlign.center, style: T.display(19))),
-      arrow(Icons.chevron_right_rounded, isNow ? null : () => onChange(DateTime(month.year, month.month + 1))),
     ]);
   }
 }
@@ -127,13 +90,25 @@ class _Overview extends StatelessWidget {
       ]),
     );
 
+    final owing = bills.where((b) => b.due > 0).length;
     final dueCard = Panel(
-      onTap: () {},
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      padding: EdgeInsets.all(phone ? 16 : 20),
+      child: phone
+          ? Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Patients still owe', style: T.body(15, w: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text('$owing of ${bills.length} bills', style: T.body(14, color: T.inkSoft)),
+                ]),
+              ),
+              Text(rupee(due), style: T.display(24, color: due > 0 ? T.warn : T.ink)),
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           const Icon(Icons.hourglass_bottom_rounded, size: 20, color: T.inkFaint),
           const Spacer(),
-          Text('${bills.where((b) => b.due > 0).length} bills', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
+          Text(owing == 1 ? '1 bill' : '$owing bills', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
         ]),
         const SizedBox(height: 16),
         Text('Patients still owe', style: T.body(15, color: T.inkSoft, w: FontWeight.w500)),
@@ -384,7 +359,7 @@ class _DeskBilling extends StatelessWidget {
     final bills = s.billsBetween(today, today.add(const Duration(days: 1)));
     return PageBody(max: 900, children: [
       PageHead('Billing', sub: 'Bills made today at ${s.branch(s.me!.branchId!).name}', actions: [
-        Btn('New bill', icon: Icons.receipt_long_rounded, kind: BtnKind.coral, big: true, onTap: () => openNewBill(context)),
+        Btn('New bill', icon: Icons.receipt_long_rounded, onTap: () => openNewBill(context)),
       ]),
       const SizedBox(height: 24),
       if (bills.isEmpty) const Empty(Icons.receipt_long_outlined, 'No bills made today'),

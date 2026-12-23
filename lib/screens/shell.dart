@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../data/catalog.dart';
 import '../data/store.dart';
@@ -290,17 +291,68 @@ void _confirmLogout(BuildContext context) async {
 
 void logoutFromPhone(BuildContext context) => _confirmLogout(context);
 
-/// Branch switcher for Money and Reports, where the doctor compares branches.
-class BranchBar extends StatelessWidget {
-  const BranchBar({super.key});
+/// Which branch the money and report figures are for. Doctor only.
+class BranchMenu extends StatelessWidget {
+  const BranchMenu({super.key});
   @override
   Widget build(BuildContext context) {
     final s = context.watch<Store>();
     if (!s.me!.isDoctor) return const SizedBox.shrink();
-    final ids = <String?>[null, ...s.branches.map((b) => b.id)];
-    final labels = ['All', ...s.branches.map((b) => b.name)];
-    final bar = Segmented(labels: labels, index: ids.indexOf(s.branchFilter), onTap: (i) => s.setBranchFilter(ids[i]));
-    if (isPhone(context)) return bar;
-    return Align(alignment: Alignment.centerLeft, child: SizedBox(width: 440, child: bar));
+    final now = s.branchFilter;
+    final options = [('', 'All branches'), for (final b in s.branches) (b.id, b.name)];
+    return PopupMenuButton<String>(
+      tooltip: 'Choose branch',
+      color: T.surface,
+      surfaceTintColor: Colors.transparent,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: T.line)),
+      onSelected: (id) => s.setBranchFilter(id.isEmpty ? null : id),
+      itemBuilder: (_) => [
+        for (final (id, name) in options)
+          PopupMenuItem(
+            value: id,
+            height: 48,
+            child: Row(children: [
+              Expanded(child: Text(name, style: T.body(15, color: (now ?? '') == id ? T.brand : T.ink, w: (now ?? '') == id ? FontWeight.w600 : FontWeight.w400))),
+              if ((now ?? '') == id) const Icon(Icons.check_rounded, size: 20, color: T.brand),
+            ]),
+          ),
+      ],
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: T.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: T.line)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.storefront_outlined, size: 18, color: T.brand),
+          const SizedBox(width: 8),
+          Text(now == null ? 'All branches' : s.branch(now).name, style: T.body(15, w: FontWeight.w600)),
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more_rounded, size: 20, color: T.inkSoft),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Month and branch side by side, for Money and Reports.
+class PeriodRow extends StatelessWidget {
+  final DateTime month;
+  final ValueChanged<DateTime> onChange;
+  const PeriodRow({super.key, required this.month, required this.onChange});
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final phone = isTight(context);
+    final wide = isWide(context);
+    final step = DateStepper(
+      DateFormat(!wide ? 'MMM yyyy' : 'MMMM yyyy').format(month),
+      onPrev: () => onChange(DateTime(month.year, month.month - 1)),
+      onNext: month.year == now.year && month.month == now.month ? null : () => onChange(DateTime(month.year, month.month + 1)),
+    );
+    return Row(mainAxisSize: phone ? MainAxisSize.max : MainAxisSize.min, children: [
+      phone ? Expanded(child: step) : SizedBox(width: wide ? 232 : 176, child: step),
+      const SizedBox(width: 8),
+      const BranchMenu(),
+    ]);
   }
 }
