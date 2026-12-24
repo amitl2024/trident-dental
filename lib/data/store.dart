@@ -150,6 +150,17 @@ class Store extends ChangeNotifier {
     return a;
   }
 
+  /// Moves a visit to another time. The token stays the same on the same day.
+  void reschedule(Appointment a, DateTime start) {
+    if (!sameDay(a.start, start)) {
+      a.token = _nextToken(a.branchId, start);
+      if (a.reminder != Reminder.off) a.reminder = Reminder.scheduled;
+    }
+    a.start = start;
+    a.status = ApptStatus.booked;
+    notifyListeners();
+  }
+
   /// Walk-in: puts the patient straight into today's waiting queue.
   Appointment walkIn(String patientId, {String reason = 'Check-up'}) {
     final a = book(patientId: patientId, start: DateTime.now(), reason: reason, remind: false);
@@ -357,7 +368,8 @@ class Store extends ChangeNotifier {
       for (var k = 0; k < 7 && k < ps.length; k++) {
         // Queue placed around the current time so the demo always looks live.
         final base = DateTime(now.year, now.month, now.day, now.hour, now.minute >= 30 ? 30 : 0).subtract(const Duration(minutes: 90));
-        final start = base.add(Duration(minutes: 30 * k + branches.indexOf(b) * 10));
+        // The sixth patient is running late, so the demo shows it.
+        final start = base.add(Duration(minutes: k == 5 ? 75 : 30 * k + branches.indexOf(b) * 10));
         token++;
         final passed = start.isBefore(now.subtract(const Duration(minutes: 30)));
         final status = k < 2

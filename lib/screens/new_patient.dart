@@ -15,6 +15,12 @@ void openNewPatient(BuildContext context, {String name = ''}) {
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => NewPatientScreen(initialName: name)));
 }
 
+/// "epilepsy, kidney problem" becomes two alerts.
+List<String> typedAlerts(String text) => [
+      for (final t in text.split(RegExp(r'[,\n]')).map((t) => t.trim()))
+        if (t.isNotEmpty) t[0].toUpperCase() + t.substring(1),
+    ];
+
 class NewPatientScreen extends StatefulWidget {
   final String initialName;
   const NewPatientScreen({super.key, this.initialName = ''});
@@ -30,6 +36,8 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
   final address = TextEditingController();
   Gender? gender;
   final alerts = <String>{};
+  bool otherAlert = false;
+  final otherText = TextEditingController();
   final docs = <Doc>[];
   final sig = SignatureController();
   Patient? saved;
@@ -66,7 +74,7 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       age: int.parse(age.text),
       gender: gender!,
       address: address.text.trim(),
-      alerts: alerts.toList(),
+      alerts: {...alerts, if (otherAlert) ...typedAlerts(otherText.text)}.toList(),
       createdAt: DateTime.now(),
       docs: docs,
       signature: png,
@@ -188,7 +196,12 @@ class _NewPatientScreenState extends State<NewPatientScreen> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final a in alertOptions)
           Pill(a, big: true, icon: Icons.add_rounded, color: T.danger, on: alerts.contains(a), onTap: () => setState(() => alerts.contains(a) ? alerts.remove(a) : alerts.add(a))),
+        Pill('Other', big: true, icon: Icons.add_rounded, color: T.danger, on: otherAlert, onTap: () => setState(() => otherAlert = !otherAlert)),
       ]),
+      if (otherAlert) ...[
+        const SizedBox(height: 16),
+        Field('Type the health problem', ctrl: otherText, hint: 'For example: Epilepsy, Kidney problem', icon: Icons.edit_outlined, autofocus: true, formatters: [LengthLimitingTextInputFormatter(120)]),
+      ],
     ]);
   }
 

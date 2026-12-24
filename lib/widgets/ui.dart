@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../data/lang.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import '../services/whatsapp.dart';
 import '../theme/tokens.dart';
 
 final _inr = NumberFormat('#,##,##0', 'en_IN');
@@ -82,7 +83,7 @@ class _PressState extends State<Press> {
   }
 }
 
-enum BtnKind { coral, teal, soft, ghost, danger, peach, clear }
+enum BtnKind { coral, teal, soft, ghost, danger, peach, clear, whatsapp }
 
 class Btn extends StatelessWidget {
   final String label;
@@ -103,13 +104,14 @@ class Btn extends StatelessWidget {
       BtnKind.clear => (const Color(0x24FFFFFF), Colors.white, const Color(0x66FFFFFF)),
       BtnKind.ghost => (T.surface, T.ink, T.line),
       BtnKind.danger => (T.dangerSoft, T.danger, T.dangerSoft),
+      BtnKind.whatsapp => (T.waSoft, T.wa, T.waSoft),
     };
     final h = big ? 52.0 : 44.0;
     final row = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[Icon(icon, color: fg, size: 18), const SizedBox(width: 8)],
+        if (icon != null) ...[Icon(icon, color: fg, size: 18), const SizedBox(width: 8)] else if (kind == BtnKind.whatsapp) ...[const WaIcon(size: 20), const SizedBox(width: 8)],
         Flexible(
           child: Text(label,
               overflow: TextOverflow.ellipsis, style: T.body(big ? 15.5 : 14.5, color: fg, w: FontWeight.w600)),
@@ -129,6 +131,77 @@ class Btn extends StatelessWidget {
         child: row,
       ),
     );
+  }
+}
+
+/// The WhatsApp mark: a speech bubble with a handset.
+class WaIcon extends StatelessWidget {
+  final double size;
+  const WaIcon({super.key, this.size = 20});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: const _WaBubble(),
+        child: SizedBox.square(
+          dimension: size,
+          child: Align(alignment: const Alignment(0.08, -0.1), child: Icon(Icons.call, size: size * 0.52, color: T.wa)),
+        ),
+      );
+}
+
+class _WaBubble extends CustomPainter {
+  const _WaBubble();
+  @override
+  void paint(Canvas c, Size z) {
+    final w = z.width;
+    final ring = Rect.fromCircle(center: Offset(w * 0.525, w * 0.475), radius: w * 0.415);
+    // Round almost all the way, then out to the tail at the bottom left.
+    final p = Path()
+      ..addArc(ring, 2.72, 5.55)
+      ..lineTo(w * 0.07, w * 0.93)
+      ..close();
+    c.drawPath(
+      p,
+      Paint()
+        ..color = T.wa
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w * 0.09
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaBubble old) => false;
+}
+
+/// Small square WhatsApp button for tight rows.
+class WaButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final double size;
+  const WaButton({super.key, required this.onTap, this.size = 38});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'WhatsApp',
+        child: Press(
+          onTap: onTap,
+          child: Container(
+            width: size,
+            height: size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: T.waSoft, borderRadius: BorderRadius.circular(10)),
+            child: const WaIcon(),
+          ),
+        ),
+      );
+}
+
+/// Opens the patient's chat with the message typed in. [then] runs only if it opened.
+Future<void> sendWhatsApp(BuildContext context, Patient p, String text, {VoidCallback? then}) async {
+  final ok = await WhatsApp.open(p.phone, text);
+  if (ok) {
+    then?.call();
+  } else if (context.mounted) {
+    toast(context, WhatsApp.number(p.phone) == null ? 'Check the mobile number' : 'WhatsApp did not open', icon: Icons.error_outline_rounded);
   }
 }
 
@@ -250,7 +323,7 @@ class AlertTag extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.warning_amber_rounded, size: 13, color: T.danger),
           const SizedBox(width: 4),
-          Text(text, style: T.body(12, color: T.danger, w: FontWeight.w500)),
+          Flexible(child: Text(text, style: T.body(12, color: T.danger, w: FontWeight.w500))),
         ]),
       );
 }

@@ -24,6 +24,8 @@ class T {
   static const goodSoft = Color(0xFFE1F1EA);
   static const warn = Color(0xFF9A4A0F);
   static const warnSoft = Color(0xFFFCEBDD);
+  static const wa = Color(0xFF0B6B3A); // WhatsApp buttons only
+  static const waSoft = Color(0xFFDDF6E6);
   static const danger = Color(0xFFB3261E);
   static const dangerSoft = Color(0xFFFBE9E7);
 

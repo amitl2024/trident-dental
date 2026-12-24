@@ -144,6 +144,12 @@ class Appointment {
     this.reminder = Reminder.scheduled,
   });
   DateTime get end => start.add(Duration(minutes: minutes));
+
+  /// Minutes past the booked time for someone who has not arrived yet. The first 10 do not count.
+  int minutesLate(DateTime now) {
+    final m = now.difference(start).inMinutes;
+    return status == ApptStatus.booked && m >= 10 ? m : 0;
+  }
 }
 
 enum PayMode { cash, upi, card }

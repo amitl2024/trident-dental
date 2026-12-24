@@ -151,7 +151,7 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 8),
         _RoundIcon(Icons.call_outlined, () => WhatsApp.call(p.phone), 'Call'),
         const SizedBox(width: 4),
-        _RoundIcon(Icons.chat_outlined, () => WhatsApp.open(p.phone, 'Namaskar ${p.name.split(' ').first}, '), 'WhatsApp'),
+        WaButton(size: 40, onTap: () => sendWhatsApp(context, p, WhatsApp.helloText(p))),
       ])),
       col(
         Icons.favorite_border_rounded,
@@ -203,10 +203,10 @@ class _RoundIcon extends StatelessWidget {
         child: Press(
           onTap: onTap,
           child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(border: Border.all(color: T.line), borderRadius: BorderRadius.circular(8)),
-            child: Icon(icon, size: 16, color: T.inkSoft),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(border: Border.all(color: T.line), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 18, color: T.inkSoft),
           ),
         ),
       );

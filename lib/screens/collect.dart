@@ -62,10 +62,11 @@ class _DueCard extends StatelessWidget {
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
-            child: Btn(sent ? 'Sent' : 'Remind', icon: sent ? Icons.check_rounded : Icons.chat_outlined, kind: BtnKind.ghost, expand: true, onTap: () {
-              WhatsApp.open(p.phone, WhatsApp.dueText(p, due, b));
-              s.markMessaged('due:${p.id}');
-            }),
+            child: Btn(sent ? 'Sent' : 'Remind',
+                icon: sent ? Icons.check_rounded : null,
+                kind: BtnKind.whatsapp,
+                expand: true,
+                onTap: () => sendWhatsApp(context, p, WhatsApp.dueText(p, due, b), then: () => s.markMessaged('due:${p.id}'))),
           ),
           const SizedBox(width: 8),
           Expanded(child: Btn('Received', icon: Icons.payments_outlined, kind: BtnKind.soft, expand: true, onTap: () => takePayment(context, bills))),

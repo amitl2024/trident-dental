@@ -83,8 +83,7 @@ class _BillView extends StatelessWidget {
             Expanded(child: Btn('Print bill', icon: Icons.print_outlined, kind: BtnKind.ghost, big: true, expand: true, onTap: () => Printer.bill(p, b, br))),
             const SizedBox(width: 8),
             Expanded(
-              child: Btn('WhatsApp',
-                  icon: Icons.chat_outlined, kind: b.due > 0 ? BtnKind.ghost : BtnKind.teal, big: true, expand: true, onTap: () => WhatsApp.open(p.phone, WhatsApp.billText(p, b, br))),
+              child: Btn('WhatsApp', kind: BtnKind.whatsapp, big: true, expand: true, onTap: () => sendWhatsApp(context, p, WhatsApp.billText(p, b, br))),
             ),
           ]),
         ]),

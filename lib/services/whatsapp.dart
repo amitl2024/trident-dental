@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/catalog.dart';
 import '../data/lang.dart';
 import '../data/models.dart';
+import '../data/store.dart' show dayOf;
 
 /// Opens WhatsApp with the message ready, so the desk only taps Send. Messages
 /// follow the language chosen in the app. The Standard package will later send
@@ -21,6 +22,18 @@ class WhatsApp {
             'टोकन क्र. ${a.token}. कृपया १० मिनिटे आधी या.',
         Lang.hi => 'नमस्कार ${_first(p)},\n${_at(b)} में आपकी दाँतों की अपॉइंटमेंट ${_day(a.start)} को ${_time(a.start)} बजे तय हुई है।\n'
             'टोकन नं. ${a.token}। कृपया 10 मिनट पहले आएँ।',
+      };
+
+  static String lateText(Patient p, Appointment a, Branch b) => switch (currentLang) {
+        Lang.en => 'Namaskar ${_first(p)},\nYour dental visit at ${_at(b)} was at ${_time(a.start)} today. Are you on your way?\nIf you cannot come, please reply and we will give you another time.',
+        Lang.mr => 'नमस्कार ${_first(p)},\n${_at(b)} येथे तुमची भेट आज ${_time(a.start)} वाजता होती. तुम्ही येत आहात का?\nयेणे शक्य नसेल तर कृपया कळवा, आम्ही दुसरी वेळ देऊ.',
+        Lang.hi => 'नमस्कार ${_first(p)},\n${_at(b)} में आपकी अपॉइंटमेंट आज ${_time(a.start)} बजे थी। क्या आप आ रहे हैं?\nअगर नहीं आ सकते तो कृपया बताएँ, हम दूसरा समय देंगे।',
+      };
+
+  static String movedText(Patient p, Appointment a, Branch b) => switch (currentLang) {
+        Lang.en => 'Namaskar ${_first(p)},\nYour dental visit at ${_at(b)} has a new time: ${_day(a.start)} at ${_time(a.start)}.\nToken no. ${a.token}. Please come 10 minutes early.',
+        Lang.mr => 'नमस्कार ${_first(p)},\n${_at(b)} येथील तुमच्या भेटीची नवीन वेळ: ${_day(a.start)}, ${_time(a.start)}.\nटोकन क्र. ${a.token}. कृपया १० मिनिटे आधी या.',
+        Lang.hi => 'नमस्कार ${_first(p)},\n${_at(b)} में आपकी अपॉइंटमेंट का नया समय: ${_day(a.start)}, ${_time(a.start)}।\nटोकन नं. ${a.token}। कृपया 10 मिनट पहले आएँ।',
       };
 
   static String reminderText(Patient p, Appointment a, Branch b) => switch (currentLang) {
@@ -62,11 +75,33 @@ class WhatsApp {
         if (bill.due > 0) '*${tr('Still to pay')}: ${_money(bill.due)}*',
       ].join('\n');
 
-  static Future<bool> open(String phone, String text) {
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    final full = digits.length == 10 ? '91$digits' : digits;
-    final uri = Uri.parse('https://wa.me/$full?text=${Uri.encodeComponent(text)}');
-    return launchUrl(uri, mode: LaunchMode.externalApplication);
+  /// The message that fits where a visit stands now.
+  static String visitText(Patient p, Appointment a, Branch b) => switch (a.status) {
+        ApptStatus.done || ApptStatus.inChair => helloText(p),
+        ApptStatus.missed => missedText(p, a, b),
+        // Booked, but the day has gone by.
+        ApptStatus.booked when dayOf(a.start).isBefore(dayOf(DateTime.now())) => missedText(p, a, b),
+        ApptStatus.booked when a.minutesLate(DateTime.now()) > 0 => lateText(p, a, b),
+        _ => bookingText(p, a, b),
+      };
+
+  static String helloText(Patient p) => '${currentLang == Lang.en ? 'Namaskar' : 'नमस्कार'} ${_first(p)}, ';
+
+  /// The number WhatsApp needs: country code first, no zeros or signs. Null if it cannot be a mobile number.
+  static String? number(String phone) {
+    final d = phone.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp('^0+'), '');
+    if (d.length == 10) return '91$d';
+    return d.length > 10 && d.length <= 15 ? d : null;
+  }
+
+  static Future<bool> open(String phone, String text) async {
+    final to = number(phone);
+    if (to == null) return false;
+    try {
+      return await launchUrl(Uri.parse('https://wa.me/$to?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> call(String phone) => launchUrl(Uri.parse('tel:$phone'));

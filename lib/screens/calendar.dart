@@ -418,14 +418,17 @@ void _showAppt(BuildContext context, Appointment a) {
         openPatient(context, p);
       }),
       const SizedBox(height: 8),
-      Btn('Send WhatsApp message', icon: Icons.chat_rounded, kind: BtnKind.soft, big: true, expand: true, onTap: () {
-        WhatsApp.open(p.phone, WhatsApp.bookingText(p, a, b));
-      }),
+      Btn('Send on WhatsApp', kind: BtnKind.whatsapp, big: true, expand: true, onTap: () => sendWhatsApp(c, p, WhatsApp.visitText(p, a, b))),
       if (a.status == ApptStatus.booked) ...[
         const SizedBox(height: 8),
         Btn('Patient arrived', icon: Icons.how_to_reg_rounded, kind: BtnKind.ghost, big: true, expand: true, onTap: () {
           s.setStatus(a, ApptStatus.waiting);
           Navigator.pop(c);
+        }),
+        const SizedBox(height: 8),
+        Btn('Reschedule', icon: Icons.event_repeat_outlined, kind: BtnKind.ghost, big: true, expand: true, onTap: () {
+          Navigator.pop(c);
+          openReschedule(context, a);
         }),
         const SizedBox(height: 8),
         Btn('Cancel visit', icon: Icons.event_busy_rounded, kind: BtnKind.danger, big: true, expand: true, onTap: () {
@@ -499,14 +502,19 @@ class _Month extends StatelessWidget {
 
 // ───────────────────────── Booking
 
+/// Gives a booked visit a new day or time.
+Future<void> openReschedule(BuildContext context, Appointment a) =>
+    showPanel(context, title: 'Reschedule visit', width: 600, builder: (c) => _Booking(patient: context.read<Store>().patient(a.patientId), move: a, outer: context));
+
 Future<void> openBooking(BuildContext context, {Patient? patient, DateTime? date}) =>
     showPanel(context, title: 'Book a visit', width: 600, builder: (c) => _Booking(patient: patient, date: date, outer: context));
 
 class _Booking extends StatefulWidget {
   final Patient? patient;
   final DateTime? date;
+  final Appointment? move;
   final BuildContext outer;
-  const _Booking({this.patient, this.date, required this.outer});
+  const _Booking({this.patient, this.date, this.move, required this.outer});
   @override
   State<_Booking> createState() => _BookingState();
 }
@@ -525,6 +533,9 @@ class _BookingState extends State<_Booking> {
     p = widget.patient;
     final d = widget.date ?? dayOf(DateTime.now());
     day = d.isBefore(dayOf(DateTime.now())) ? dayOf(DateTime.now()) : d;
+    // Moving a visit after the last slot of today starts on the next working day.
+    final now = DateTime.now();
+    if (widget.move != null && (now.weekday == DateTime.sunday || now.hour * 60 + now.minute >= 19 * 60 + 30)) day = context.read<Store>().nextWorkingDay;
   }
 
   @override
@@ -533,7 +544,8 @@ class _BookingState extends State<_Booking> {
     final phone = isPhone(context);
     if (booked != null) return _success(s);
     final at = p?.branchId ?? s.workingBranch;
-    final taken = s.appts.where((a) => a.branchId == at && sameDay(a.start, day)).map((a) => a.start).toSet();
+    final move = widget.move;
+    final taken = s.appts.where((a) => a != move && a.branchId == at && sameDay(a.start, day)).map((a) => a.start).toSet();
     final now = DateTime.now();
     final slots = [for (var h = 10; h < 20; h++) for (final m in [0, 30]) TimeOfDay(hour: h, minute: m)];
 
@@ -544,6 +556,7 @@ class _BookingState extends State<_Booking> {
           const SizedBox(height: 8),
           Press(
             onTap: () async {
+              if (move != null) return;
               final picked = await openPatientSearch(context, pickOnly: true);
               if (picked != null) setState(() => p = picked);
             },
@@ -554,9 +567,12 @@ class _BookingState extends State<_Booking> {
                 if (p != null) Avatar(p!, color: s.branch(p!.branchId).color, size: 44) else const Icon(Icons.person_search_outlined, color: T.inkFaint, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(p?.name ?? 'Choose patient', style: T.body(16, color: p == null ? T.inkSoft : T.ink, w: FontWeight.w500)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p?.name ?? 'Choose patient', style: T.body(16, color: p == null ? T.inkSoft : T.ink, w: FontWeight.w500)),
+                    if (move != null) Text('${DateFormat('EEE, d MMM').format(move.start)} · ${timeOf(move.start)} · ${move.reason}', style: T.body(14, color: T.inkSoft)),
+                  ]),
                 ),
-                Text(p == null ? '' : 'Change', style: T.body(14, color: T.brand, w: FontWeight.w600)),
+                Text(p == null || move != null ? '' : 'Change', style: T.body(14, color: T.brand, w: FontWeight.w600)),
               ]),
             ),
           ),
@@ -626,6 +642,7 @@ class _BookingState extends State<_Booking> {
                 }),
             ]);
           }),
+          if (move == null) ...[
           const SizedBox(height: 20),
           Text('Reason', style: T.body(14, color: T.inkSoft, w: FontWeight.w600)),
           const SizedBox(height: 8),
@@ -637,19 +654,20 @@ class _BookingState extends State<_Booking> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: T.surface, border: Border.all(color: T.line), borderRadius: BorderRadius.circular(10)),
             child: Row(children: [
-              const Icon(Icons.chat_outlined, color: T.inkSoft, size: 20),
+              const WaIcon(),
               const SizedBox(width: 12),
               Expanded(child: Text('Remind on WhatsApp the day before', style: T.body(15, w: FontWeight.w600))),
               Switch(value: remind, activeThumbColor: Colors.white, activeTrackColor: T.brand, onChanged: (v) => setState(() => remind = v)),
             ]),
           ),
+          ],
         ]),
       ),
       Container(
         padding: EdgeInsets.fromLTRB(phone ? 16 : 24, 12, phone ? 16 : 24, 16),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: T.line))),
         child: Btn(
-          p == null ? 'Choose patient first' : (slot == null ? 'Choose a time' : 'Book ${DateFormat('d MMM').format(day)}, ${timeOf(DateTime(2000, 1, 1, slot!.hour, slot!.minute))}'),
+          p == null ? 'Choose patient first' : (slot == null ? 'Choose a time' : '${move == null ? 'Book' : 'Move to'} ${DateFormat('d MMM').format(day)}, ${timeOf(DateTime(2000, 1, 1, slot!.hour, slot!.minute))}'),
           icon: Icons.check_rounded,
           kind: BtnKind.coral,
           big: true,
@@ -657,7 +675,9 @@ class _BookingState extends State<_Booking> {
           onTap: p == null || slot == null
               ? null
               : () {
-                  final a = s.book(patientId: p!.id, start: DateTime(day.year, day.month, day.day, slot!.hour, slot!.minute), reason: reason, remind: remind);
+                  final to = DateTime(day.year, day.month, day.day, slot!.hour, slot!.minute);
+                  if (move != null) s.reschedule(move, to);
+                  final a = move ?? s.book(patientId: p!.id, start: to, reason: reason, remind: remind);
                   setState(() => booked = a);
                 },
         ),
@@ -682,11 +702,11 @@ class _BookingState extends State<_Booking> {
         ),
       ),
       const SizedBox(height: 20),
-      Text('Visit booked', textAlign: TextAlign.center, style: T.display(32)),
+      Text(widget.move == null ? 'Visit booked' : 'Visit moved', textAlign: TextAlign.center, style: T.display(32)),
       const SizedBox(height: 6),
       Text('${p!.name}\n${DateFormat('EEEE, d MMMM · h:mm a').format(a.start)}', textAlign: TextAlign.center, style: T.body(16, color: T.inkSoft, height: 1.5)),
       const SizedBox(height: 32),
-      Btn('Send on WhatsApp', icon: Icons.chat_rounded, kind: BtnKind.teal, big: true, expand: true, onTap: () => WhatsApp.open(p!.phone, WhatsApp.bookingText(p!, a, b))),
+      Btn('Send on WhatsApp', kind: BtnKind.whatsapp, big: true, expand: true, onTap: () => sendWhatsApp(context, p!, widget.move == null ? WhatsApp.bookingText(p!, a, b) : WhatsApp.movedText(p!, a, b))),
       const SizedBox(height: 8),
       Btn('Done', kind: BtnKind.ghost, big: true, expand: true, onTap: () => Navigator.pop(context)),
     ]);

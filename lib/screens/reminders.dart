@@ -6,7 +6,6 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../services/whatsapp.dart';
 import '../theme/tokens.dart';
-import '../widgets/dental.dart';
 import '../widgets/ui.dart';
 import 'calendar.dart';
 import 'today.dart';
@@ -29,7 +28,13 @@ class RemindersCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       onTap: () => openReminders(context),
       child: Row(children: [
-        const IconTile(Icons.chat_outlined, size: 48),
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: T.waSoft, borderRadius: BorderRadius.circular(14)),
+          child: const WaIcon(size: 24),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -74,8 +79,7 @@ class _RemindersState extends State<_Reminders> {
                 sent: a.reminder == Reminder.sent,
                 onSend: () {
                   final p = s.patient(a.patientId);
-                  WhatsApp.open(p.phone, WhatsApp.reminderText(p, a, b));
-                  s.markReminded(a);
+                  sendWhatsApp(context, p, WhatsApp.reminderText(p, a, b), then: () => s.markReminded(a));
                 },
               ),
           ]
@@ -92,8 +96,7 @@ class _RemindersState extends State<_Reminders> {
                 book: true,
                 onSend: () {
                   final p = s.patient(a.patientId);
-                  WhatsApp.open(p.phone, WhatsApp.missedText(p, a, b));
-                  s.markMessaged('missed:${a.id}');
+                  sendWhatsApp(context, p, WhatsApp.missedText(p, a, b), then: () => s.markMessaged('missed:${a.id}'));
                 },
               ),
           ]
@@ -108,10 +111,7 @@ class _RemindersState extends State<_Reminders> {
                 sub: 'Last visit ${dateOf(last)}',
                 sent: s.messaged('recall:${p.id}'),
                 book: true,
-                onSend: () {
-                  WhatsApp.open(p.phone, WhatsApp.recallText(p, b));
-                  s.markMessaged('recall:${p.id}');
-                },
+                onSend: () => sendWhatsApp(context, p, WhatsApp.recallText(p, b), then: () => s.markMessaged('recall:${p.id}')),
               ),
           ]
         ),
@@ -166,7 +166,7 @@ class _Person extends StatelessWidget {
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: Btn('WhatsApp', icon: Icons.chat_outlined, kind: sent ? BtnKind.ghost : BtnKind.soft, expand: true, onTap: onSend)),
+            Expanded(child: Btn('WhatsApp', kind: BtnKind.whatsapp, expand: true, onTap: onSend)),
             const SizedBox(width: 8),
             if (book)
               Expanded(child: Btn('Book visit', kind: BtnKind.ghost, expand: true, onTap: () => openBooking(context, patient: p)))
