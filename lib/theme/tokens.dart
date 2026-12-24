@@ -56,6 +56,13 @@ class T {
   /// For text that may be Marathi or Hindi: the same family, drawn for Devanagari.
   static TextStyle multi(TextStyle s) => s.copyWith(fontFamilyFallback: [GoogleFonts.ibmPlexSansDevanagari(fontWeight: s.fontWeight).fontFamily!]);
 
+  /// Fetched at start, so the first switch to Marathi or Hindi shows the right letters at once.
+  static void loadDevanagari() {
+    for (final w in const [FontWeight.w400, FontWeight.w500, FontWeight.w600]) {
+      GoogleFonts.ibmPlexSansDevanagari(fontWeight: w);
+    }
+  }
+
   /// Figures: tokens, times, amounts. Digits line up in columns.
   static TextStyle num(double size, {Color color = ink, FontWeight w = FontWeight.w600}) =>
       body(size, color: color, w: w).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);

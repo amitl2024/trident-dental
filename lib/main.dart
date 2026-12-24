@@ -7,8 +7,11 @@ import 'data/store.dart';
 import 'screens/login.dart';
 import 'screens/shell.dart';
 import 'theme/tokens.dart';
+import 'widgets/lang_fade.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  T.loadDevanagari();
   runApp(ChangeNotifierProvider(create: (_) => Store(), child: const ClinicApp()));
 }
 
@@ -28,6 +31,7 @@ class ClinicApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (_, child) => LangFade(child: child!),
       home: AnimatedSwitcher(
         duration: const Duration(milliseconds: 350),
         child: loggedIn ? const Shell(key: ValueKey('shell')) : const LoginScreen(key: ValueKey('login')),
